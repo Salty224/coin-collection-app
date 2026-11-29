@@ -338,16 +338,17 @@ module.exports = defineSuite("addcoin-bugfixes", async ({ ok, openApp, PHONE }) 
     const html = document.getElementById('stagingContainer').innerHTML;
     const res = {
       hasDecisionLabel: labels.includes('Needs a decision'),
-      hasReadyLabel: labels.some(l => l.includes('Marked ready')),
+      // (Build 5 TEST round) the group is now headed "Ready to promote".
+      hasReadyLabel: labels.some(l => l === 'Ready to promote'),
       decisionBeforeAY01: html.indexOf('Needs a decision') < html.indexOf('AY-01'),
-      readyBeforeAY02: html.indexOf('Marked ready') < html.indexOf('AY-02'),
-      decisionSectionFirst: html.indexOf('Needs a decision') < html.indexOf('Marked ready')
+      readyBeforeAY02: html.indexOf('Ready to promote') < html.indexOf('AY-02'),
+      decisionSectionFirst: html.indexOf('Needs a decision') < html.indexOf('Ready to promote')
     };
     __setAddCoinWriteEnabledForTest(null); __setGraphClientForTest(null);
     return res;
   });
   ok(B16.hasDecisionLabel, "16.1 'Needs a decision' section label present when a Draft row exists");
-  ok(B16.hasReadyLabel, "16.2 'Marked ready' section label present when a Ready row exists");
+  ok(B16.hasReadyLabel, "16.2 'Ready to promote' section label present when a Ready row exists");
   ok(B16.decisionBeforeAY01, "16.3 the Draft row sits under its own decision-needed section");
   ok(B16.readyBeforeAY02, "16.4 the Ready row sits under its own already-handled section");
   ok(B16.decisionSectionFirst, "16.5 decision-needed section renders before the already-handled one");

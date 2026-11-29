@@ -15183,10 +15183,19 @@
     return collectionId + " is on the All sheet, but its photos are not finished: " + lines.join("; ") +
       ". Nothing was overwritten. The app tries again at each launch; the Docket lists it (Try again there).";
   }
-  // The last save log entry with this label gets the photo state too.
-  function amendSaveLogOutcome(label, text) {
-    const t = recentSaveTimings.find(x => x.label === label);
-    if (t) t.outcome = String(t.outcome || "") + "; " + text;
+  // (F-3) The timed save's outcome says what the promotion's files did. It
+  // replaces the All row's own "saved"; a refusal or failure noted earlier
+  // stays (noteSaveOutcome keeps the first non-"saved" outcome).
+  // Inside another save (Add Coin's Save to Database promotes inside its own
+  // timed save) the outer save owns the outcome: only a "photos not finished"
+  // is passed up, so it is never hidden.
+  function promotionOwnsTiming() {
+    return !!(activeSaveTiming && /^(Promote|Force Add) /.test(activeSaveTiming.label));
+  }
+  function notePromotionOutcome(text, moved) {
+    if (!promotionOwnsTiming() && !(moved && moved.finished === false)) return;
+    const files = moved && moved.moves ? moved.moves.length : 0;
+    noteSaveOutcome(text + (files ? " (" + files + " file" + (files === 1 ? "" : "s") + ")" : ""));
   }
 
   // Photos/Receipts rows for a coin draft whose files have just landed in
@@ -15269,7 +15278,12 @@
     try { drafts = await listCoinDrafts(); } catch (e) { return out; } // never let this break launch
     for (const d of drafts) {
       if (coinPromotionUnfinished(d)) {
-        try { out.push(await movePromotedCoinFiles(d)); } catch (e) { out.push({ collectionID: d.collectionID, error: String(e) }); }
+        // (F-3) one timed entry per draft, not one per write
+        try { out.push(await withSaveTiming("Launch retry: photos of " + d.collectionID, async () => {
+          const r = await movePromotedCoinFiles(d);
+          noteSaveOutcome(r.finished ? "photos finished" : "photos not finished");
+          return r;
+        })); } catch (e) { out.push({ collectionID: d.collectionID, error: String(e) }); }
       }
     }
     return out;
@@ -15936,7 +15950,11 @@
     try { drafts = await listSetDrafts(); } catch (e) { return out; } // never let this break launch
     for (const d of drafts) {
       if (setPromotionUnfinished(d)) {
-        try { out.push(await movePromotedSetFiles(d)); } catch (e) { out.push({ collectionID: d.collectionID, error: String(e) }); }
+        try { out.push(await withSaveTiming("Launch retry: photos of " + d.collectionID, async () => {
+          const r = await movePromotedSetFiles(d);
+          noteSaveOutcome(r.finished ? "photos finished" : "photos not finished");
+          return r;
+        })); } catch (e) { out.push({ collectionID: d.collectionID, error: String(e) }); }
       }
     }
     return out;
@@ -26254,7 +26272,11 @@
           if (!fresh || !(kind === "set" ? setPromotionUnfinished(fresh) : coinPromotionUnfinished(fresh))) {
             showToast(id + "'s photos are already finished.");
           } else {
-            const res = kind === "set" ? await movePromotedSetFiles(fresh) : await movePromotedCoinFiles(fresh);
+            const res = await withSaveTiming("Try again: photos of " + id, async () => {
+              const r = kind === "set" ? await movePromotedSetFiles(fresh) : await movePromotedCoinFiles(fresh);
+              noteSaveOutcome(r.finished ? "photos finished" : "photos not finished");
+              return r;
+            });
             showToast(res.finished ? id + "'s photos are finished: every file moved and every row written."
               : promotionUnfinishedText(id, res));
           }
@@ -26791,7 +26813,7 @@
     if (alreadyReadyRows.length) {
       const label = document.createElement("div");
       label.className = "section-label";
-      label.textContent = "Marked ready — waiting on reconciliation";
+      label.textContent = "Ready to promote"; // (Build 5 TEST round) was "Marked ready — waiting on reconciliation" (Copilot no longer reconciles)
       container.appendChild(label);
       alreadyReadyRows.forEach(row => container.appendChild(buildStagingRowEl(row)));
     }
@@ -27068,9 +27090,18 @@
   // only external reconciliation may set it. That rule exists because the
   // app never wrote a Set's row; here the app IS what wrote the row, so it
   // is the only thing that can honestly report the promotion happened.
-  async function promoteCoinDraft(collectionId) {
-    const result = await withSaveTiming("Promote " + collectionId, () => promoteCoinDraftToAllSheet(collectionId));
+  // (F-3, Build 5 TEST round, 29 Nov 2026) ONE timed save covers the whole
+  // Promote: the All row, every file move and every Photos / Receipts row,
+  // so the save log shows B4's requests per file and the true total. It used
+  // to end after the All row; the moves were not logged and the rows came
+  // out as separate "Write outside a timed save" entries.
+  function promoteCoinDraft(collectionId) {
+    return withSaveTiming("Promote " + collectionId, () => promoteCoinDraftUntimed(collectionId));
+  }
+  async function promoteCoinDraftUntimed(collectionId) {
+    const result = await promoteCoinDraftToAllSheet(collectionId);
     if (!result.ok) {
+      if (promotionOwnsTiming()) noteSaveOutcome("refused (" + (result.reason || "failed") + ")");
       showToast("Couldn't promote " + collectionId + ": " + (result.message || result.reason));
       return false;
     }
@@ -27100,7 +27131,8 @@
         movePhotos: true
       });
       const notFinished = promotionUnfinishedText(collectionId, fin && fin.moved);
-      if (notFinished) { showToast(notFinished); amendSaveLogOutcome("Promote " + collectionId, "photos not finished"); }
+      if (notFinished) { showToast(notFinished); notePromotionOutcome("promoted to All; photos not finished", fin.moved); }
+      else notePromotionOutcome("promoted to All; every file moved and every row written", fin && fin.moved);
     } catch (e) {
       // The row landed; only the bookkeeping after it failed. Say so plainly
       // rather than leaving an unhandled rejection behind a success toast.
@@ -27116,9 +27148,15 @@
   // status stays READY and `forceAdded` marks it, so it keeps showing in
   // Awaiting Research as "written, still needs a catalog match" until the
   // user either resolves it via Re-check or explicitly Dismisses it.
-  async function forceAddCoinDraft(collectionId) {
+  // (F-3) Force Add is one timed save too (it had none: its writes were
+  // separate "Write outside a timed save" entries).
+  function forceAddCoinDraft(collectionId) {
+    return withSaveTiming("Force Add " + collectionId, () => forceAddCoinDraftUntimed(collectionId));
+  }
+  async function forceAddCoinDraftUntimed(collectionId) {
     const result = await promoteCoinDraftToAllSheet(collectionId, { force: true });
     if (!result.ok) {
+      if (promotionOwnsTiming()) noteSaveOutcome("refused (" + (result.reason || "failed") + ")");
       showToast("Couldn't add " + collectionId + ": " + (result.message || result.reason));
       return false;
     }
@@ -27131,7 +27169,8 @@
         movePhotos: true
       });
       const notFinished = promotionUnfinishedText(collectionId, fin && fin.moved);
-      if (notFinished) showToast(notFinished);
+      if (notFinished) { showToast(notFinished); notePromotionOutcome("added to All with no CoinID; photos not finished", fin.moved); }
+      else notePromotionOutcome("added to All with no CoinID; every file moved and every row written", fin && fin.moved);
     } catch (e) {
       console.error("Post-force-add bookkeeping failed for " + collectionId + ":", e);
       showToast(coinDraftNotClosedText(collectionId, e));
@@ -37739,12 +37778,36 @@
   // The distinction is recorded on the draft's status so the two are
   // distinguishable at reconciliation, and the toast says plainly which one
   // happened, rather than implying a workbook write that didn't occur.
+  // (F-2, Build 5 TEST round, 29 Nov 2026) A NEW coin is not saved when it
+  // has nothing at all: no photo, no receipt (file or Binder) and none of
+  // the coin's own details. Fields that fill themselves (Category's default,
+  // Status "Owned", the Value date) do not count. Before this an empty form
+  // reserved an id and wrote an empty draft (AY-00772 on _Testing).
+  const ADD_COIN_DETAIL_FIELDS = ["denom", "year", "mint", "variety", "description", "finish", "designation", "errorDesc", "grade", "serNo"];
+  function addCoinFormIsEmpty() {
+    const form = readAddCoinFormForDraft();
+    const anyDetail = ADD_COIN_DETAIL_FIELDS.some(k => String(form[k] == null ? "" : form[k]).trim() !== "");
+    const anyPhoto = galleryFor(ADDCOIN_GALLERY_ID).some(e => e && (e.blob || e.rawUrl));
+    const anyReceipt = !!(receiptFiles["receiptPreview"] && receiptFiles["receiptPreview"].blob) || !!addCoinBinderPick;
+    return !anyDetail && !anyPhoto && !anyReceipt;
+  }
+  const ADD_COIN_EMPTY_TEXT = "Nothing to save yet: add a photo or the coin's details (Denomination, Year, Description …) first. Nothing was written.";
+  // (F-1, Build 5 TEST round) A save that reset the form closes the drawer,
+  // as Edit Coin and the Staging-draft edit already leave their screens.
+  function closeAddCoinAfterSave() {
+    const view = document.getElementById("view-addcoin");
+    if (view && view.classList.contains("active")) navigate("dashboard");
+  }
   function saveAddCoinForm(destination) {
     // A Staging-draft edit with nothing changed writes nothing: no upload,
     // no coin.json rewrite, no editedDate (task z).
     if (editingCoinDraftId && !unsavedEditsForView()) {
       showToast(SAVE_CLEAN_TEXT);
       refreshEditSaveState();
+      return;
+    }
+    if (!editingCoinDraftId && !addCoinPendingFirstWrite && addCoinFormIsEmpty()) {
+      showToast(ADD_COIN_EMPTY_TEXT);
       return;
     }
     resolveAddCoinCatalogMatch(
@@ -37961,6 +38024,7 @@
         const promoted = await promoteCoinDraft(collectionId);
         noteSaveOutcome(promoted ? "saved; promoted " + collectionId + " to All" : "saved to Staging; Promote did not finish (see the message)");
         await refreshCoinDraftCache();
+        closeAddCoinAfterSave();
         return;
       }
 
@@ -37980,6 +38044,7 @@
           (gateMissing.length > 1 ? "are" : "is") + " needed first (Edit the draft to set " +
           (gateMissing.length > 1 ? "them" : "it") + ")" : "") +
         ". Review it under Staging Review.");
+      closeAddCoinAfterSave();
     } catch (e) {
       console.error("Add Coin save failed:", e);
       noteSaveOutcome("failed (" + saveFailureReason(e) + ")");
@@ -38095,6 +38160,7 @@
         const promoted = await promoteCoinDraft(collectionId);
         noteSaveOutcome(promoted ? "draft finished; promoted " + collectionId + " to All" : "draft finished; Promote did not finish (see the message)");
         await refreshCoinDraftCache();
+        closeAddCoinAfterSave(); // (F-1)
         return;
       }
       noteSaveOutcome("draft finished: every file of " + collectionId + " is in Staging");
@@ -38103,6 +38169,7 @@
         (updated.coinId ? " · CoinID " + updated.coinId : " · CoinID pending research") +
         (firstSave.direct ? ". It was NOT written to the All sheet (the catalog match or Finish / Category changed); promote it from Staging Review" : "") +
         ". Review it under Staging Review.");
+      closeAddCoinAfterSave(); // (F-1)
       return;
     }
     noteSaveOutcome("saved changes to " + collectionId);

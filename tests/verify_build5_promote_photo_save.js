@@ -626,4 +626,106 @@ module.exports = defineSuite("build5-promote-photo-save", async ({ check, selfCh
   ok("T2 the switch sends ONE move with no look first; Graph's (mock's) 409 is compared and refused, nothing overwritten; the switch turns itself off",
     T.firstMove === "moveItem AY-00706_obverse_cropped.jpg" && !T.lookedBefore && T.kept === "taken" && T.switchOff &&
     /a different file is already in CoinPhotos/.test(T.toast), T);
+
+  // ================= Build 5 TEST round (29 Nov 2026): F-1, F-2, F-3, the heading =================
+  const AC = await page.evaluate(async () => {
+    const B = window.__b5, out = {};
+    const ALL = ["CollectionID", "CoinID", "Denomination", "Category", "Year", "MintMark", "Variety", "Description", "Finish",
+      "Designation", "Grade", "GradeSource", "SerNo", "Status", "LastModified", "Reviewed", "FaceValue"];
+    const fresh = () => {
+      const mock = createMockGraphClient({ sheets: {
+        All: [ALL.slice(), ["AY-00500", "C-OLD", "$1", "Coin", 1889, "CC"], B.blank(ALL.length), B.blank(ALL.length)],
+        Photos: [B.PH.slice()].concat(Array.from({ length: 4 }, () => B.blank(B.PH.length))),
+        Receipts: [["ReceiptID", "CollectionID", "Filename", "DateAdded"], ["", "", "", ""]] } });
+      const S = B.spy(mock);
+      __setGraphClientForTest(S.client);
+      __setAddCoinWriteEnabledForTest(true); __setBrowseEditWriteEnabledForTest(true);
+      __resetAllHeaderMapForTest(); __resetSheetHeaderMapsForTest();
+      __setLiveDbCoinsForTest([{ denom: "10C", year: 1916, mint: "D", variety: "", description: "Mercury Dime",
+        finish: "Business Strike", designation: "", coinId: "C-1916-D-10C-01", pcgs: "4682", mintage: 264000, gsid: "" }]);
+      navigate("addcoin");
+      resetAddCoinForm();
+      B.toasts = [];
+      return { mock, S };
+    };
+    // F-2: an empty form is refused before anything is reserved or written.
+    let F = fresh();
+    saveAddCoinForm("staging");
+    await Promise.resolve();
+    out.F2 = { toast: B.toasts.join(" / "), calls: F.S.calls.slice(), still: document.getElementById("view-addcoin").classList.contains("active") };
+    // F-2b: one detail (a Year) is enough; so is a photo alone.
+    F = fresh();
+    document.getElementById("year").value = "1916";
+    out.F2b = { yearOnly: addCoinFormIsEmpty() };
+    resetAddCoinForm();
+    const pb = B.blob("only-photo", 120);
+    addGalleryEntry(ADDCOIN_GALLERY_ID, { type: "reference", blob: pb, url: URL.createObjectURL(pb), caption: "" });
+    out.F2b.photoOnly = addCoinFormIsEmpty();
+    resetAddCoinForm();
+    out.F2b.empty = addCoinFormIsEmpty();
+    // F-1: a successful Save to Staging closes the drawer (back to the Dashboard).
+    F = fresh();
+    ["denomination:10C", "year:1916", "mintMark:D", "description:Mercury Dime"].forEach(kv => { const [k, v] = kv.split(":"); document.getElementById(k).value = v; });
+    await new Promise((resolve, reject) => resolveAddCoinCatalogMatch((m) => completeAddCoinSave("staging", m).then(resolve, reject), () => resolve("cancelled")));
+    out.F1 = { addcoinActive: document.getElementById("view-addcoin").classList.contains("active"),
+      dashboardActive: document.getElementById("view-dashboard").classList.contains("active"), toast: B.toasts.join(" / ") };
+    // F-1b: a failed save keeps the drawer open (the form waits for Save again).
+    F = fresh();
+    ["denomination:10C", "year:1917"].forEach(kv => { const [k, v] = kv.split(":"); document.getElementById(k).value = v; });
+    F.S.rules.push({ match: l => /^uploadJson coin\.json/.test(l), kind: "fail" });
+    await new Promise((resolve, reject) => resolveAddCoinCatalogMatch((m) => completeAddCoinSave("staging", m).then(resolve, reject), () => resolve("cancelled")));
+    out.F1b = { addcoinActive: document.getElementById("view-addcoin").classList.contains("active"), toast: B.toasts.join(" / ") };
+    resetAddCoinForm();
+    return out;
+  });
+  ok("F-2 an EMPTY Add Coin form (no photo, no receipt, no detail) is refused: nothing reserved or written, the drawer stays",
+    /^Nothing to save yet: add a photo or the coin's details/.test(AC.F2.toast) && AC.F2.calls.length === 0 && AC.F2.still, AC.F2);
+  ok("F-2b the rule: one coin detail (a Year) or one photo is enough to save; a blank form is empty",
+    AC.F2b.yearOnly === false && AC.F2b.photoOnly === false && AC.F2b.empty === true, AC.F2b);
+  ok("F-1 a successful Save to Staging closes the drawer (the Dashboard shows)",
+    !AC.F1.addcoinActive && AC.F1.dashboardActive && /Saved AY-\d{5} to Staging/.test(AC.F1.toast), AC.F1);
+  ok("F-1b a save that did NOT finish keeps the drawer open", AC.F1b.addcoinActive && /Couldn't save/.test(AC.F1b.toast), AC.F1b);
+
+  // F-3: Promote and Force Add are each ONE timed save with every move and row in it.
+  await page.evaluate(DRAFT_FLOW, { mode: "promote", ALL_HEADERS });
+  const LOG = await page.evaluate(async () => {
+    const B = window.__b5, out = {};
+    const entry = (label) => {
+      const t = recentSaveTimings.find(x => x.label === label);
+      return t ? { outcome: t.outcome, steps: t.steps.map(x => x.name) } : null;
+    };
+    let F = await B.draftFixture();
+    const before = recentSaveTimings.length;
+    await promoteCoinDraft("AY-00706");
+    const p = entry("Promote AY-00706");
+    out.promote = p && { outcome: p.outcome, moves: p.steps.filter(n => /^Graph moveItem /.test(n)).length,
+      looks: p.steps.filter(n => /^Graph getItemMeta .*AY-00706_/.test(n)).length,
+      photoRows: p.steps.filter(n => /^Graph patchWorkbookRanges Photos/.test(n)).length,
+      receiptRows: p.steps.filter(n => /^Graph patchWorkbookRanges Receipts/.test(n)).length,
+      allRows: p.steps.filter(n => /^Graph patchWorkbookRanges All/.test(n)).length };
+    out.outside = recentSaveTimings.slice(0, recentSaveTimings.length - before + 1).filter(t => /^Write outside a timed save/.test(t.label)).map(t => t.label);
+    return out;
+  });
+  await page.evaluate(DRAFT_FLOW, { mode: "force", ALL_HEADERS });
+  const LOG2 = await page.evaluate(async () => {
+    const B = window.__b5;
+    await B.draftFixture();
+    const n0 = recentSaveTimings.length;
+    await forceAddCoinDraft("AY-00706");
+    const t = recentSaveTimings.find(x => x.label === "Force Add AY-00706");
+    const fresh = recentSaveTimings.slice(0, Math.min(recentSaveTimings.length, 3));
+    return { found: !!t, outcome: t && t.outcome, moves: t ? t.steps.filter(n => /^Graph moveItem /.test(n.name)).length : 0,
+      rows: t ? t.steps.filter(n => /^Graph patchWorkbookRanges (Photos|Receipts)/.test(n.name)).length : 0,
+      outside: fresh.filter(x => /^Write outside a timed save/.test(x.label)).map(x => x.label) };
+  });
+  ok("F-3 Promote is ONE timed save: the All row, the 4 looks-and-moves and every Photos / Receipts row are in it; nothing outside",
+    LOG.promote && LOG.promote.moves === 4 && LOG.promote.looks >= 8 && LOG.promote.photoRows === 2 && LOG.promote.receiptRows === 1 &&
+    LOG.promote.allRows >= 1 && /promoted to All; every file moved and every row written \(4 files\)/.test(LOG.promote.outcome) && LOG.outside.length === 0, LOG);
+  ok("F-3 Force Add is ONE timed save too (it had none), with its moves and rows, nothing outside",
+    LOG2.found && LOG2.moves === 4 && LOG2.rows === 3 && /added to All with no CoinID; every file moved/.test(LOG2.outcome) && LOG2.outside.length === 0, LOG2);
+
+  // The Staging Review heading.
+  const HD = await page.evaluate(() => /label\.textContent = "Ready to promote"/.test(renderStagingList.toString()) &&
+    !/textContent = "Marked ready/.test(renderStagingList.toString()));
+  ok("H1 Staging Review's group heading reads \"Ready to promote\" (no longer \"Marked ready — waiting on reconciliation\")", HD === true, HD);
 }, module);
