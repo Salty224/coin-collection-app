@@ -531,6 +531,8 @@ LIVE is never a pre-filled value accepted by accident) → Run workflow. The wor
 fails if the line isn't found exactly once), writes `build-info.json`, and
 deploys. `main` → LIVE; any other branch → TEST with its name in the bar.
 
+**The pre-deploy check of LIVE (Ray, 29 Nov 2026).** The Pages site holds ONE build, so once a TEST build is deployed the LIVE app is gone until the next `main` deploy, and Docket > "Check files and rows" cannot be run on LIVE then. A build's "step 0" (the check of LIVE right before its `main` deploy) is therefore done either by looking at LIVE `CoinCollection/Staging` in OneDrive, or by running Docket > Check files and rows in the LIVE app BEFORE the TEST deploy.
+
 ## The build decides its data target: rollout order, testing notes, known effects (continuation)
 
 **Rollout order (agreed, all five steps completed 17 Oct 2026).** (1) merge the app branch while Pages is still on

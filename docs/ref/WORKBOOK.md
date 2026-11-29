@@ -120,7 +120,8 @@ re-verify before relying on any of it for a write.
   with Copilot outside app sessions (GSID population, PCGS# corrections, structural
   fixes have happened this way) — **treat any previously-pulled copy of DB_Coins as
   possibly stale**; re-pull before relying on it for anything beyond a quick mockup.
-- **DB_Sets** — reference sets, including all albums (Type=AL).
+- **DB_Sets** — reference sets, including all albums (Type=AL). Columns and the Set sheets: see "Sets in the workbook (29 Nov 2026 copy)" below.
+- **DB_SetComposition** — one row per coin slot of a DB_Sets Set (no CoinID column); see "Sets in the workbook (29 Nov 2026 copy)" below.
 - **Sets** (new, table `Sets_Status`) — `Status`, `Year`, `Variety`,
   `Description`, `Lineage`, `SetID`, `FilledBy`. Nothing in the app reads it
   yet (deliberately, per Ray). Worth revisiting as a possibly better
@@ -166,3 +167,16 @@ re-verify before relying on any of it for a write.
 ## LIVE All lost "Column1" (former AE), 7 Nov 2026
 Ray deleted the empty default column "Column1" (AE) from All in the LIVE workbook. Every LIVE All column from AE onward moved one letter left (for example LastModified AZ -> AY). _Testing still has Column1 until its next refresh from LIVE, so the _Testing letters quoted elsewhere (ValueDate AD, LastModified AZ, Purged right of it) are unchanged until then. Older letters in this file (e.g. Remarks AG, LastModified AW, Reviewed AS from the Aug 2026 snapshot) were already historical. The app never depends on letters (columns by header name, header re-read at every write).
 
+
+## Sets in the workbook (29 Nov 2026 copy)
+Read from a copy of the LIVE workbook Ray attached on 29 Nov 2026 (read-only; for the set build plan, docs/SET_BUILD_PLAN_2026-11.md Revision 1). Counts are as of that copy; re-check before relying on them for a write. Seller names, costs and order data are deliberately not copied here (the repo is public).
+- **DB_SetComposition** (2,312 rows, 243 Sets; every SetID is on DB_Sets). Columns: `SetID`, `SlotPosition` (1..n), `Denomination`, `CoinType` (the design name, e.g. "Roosevelt Dime"), `MintMark`, `Qty`, `Notes`, `Status` (a "verified" note with a date). **No CoinID column**: a CoinID appears only inside `Notes` text ("...; CoinID C-2015-W-10C-01") on 5 rows (2 Sets). `Qty` is 2 on 205 slots (double mint sets such as 1947), blank on 3. 8 rows hold a Denomination outside the app's codes (blank, "Medal", "N/A", the numbers 1 and 20); 25 have no MintMark. Nothing in the app reads this sheet yet (the set build will, read-only).
+- **DB_Sets** (441 rows with a SetID). Columns: `SetID`, `GSID`, `ProductOption`, `ItemNumber`, `Year`, `MintMark` (e.g. "P/W"), `Description`, `Variety`, `Coins`, `FaceValue` (a number on 439 rows, blank on 2), `Composition`, `KeyNotable`, `Mintage`, `Notes`, `MfgProductID`, `ContainerName` (the Mint packaging, not Ray's Containers), `Lineage`, `SetScope`, `History`. A Description can hold the year in the middle ("Morgan and Peace Dollar 2026 Diamond Field Two-Coin Set"): `dbSetTypeName` strips only a leading year.
+- **DB_Coins.SetID** tags coins issued in a Set: 33 rows, 12 values (10 of them SetIDs of Sets on DB_SetComposition; 2 look like product codes, e.g. "09R1").
+- **Set rows on All** (159 parents, Denomination "Multiple"): every one has a SetID, a whole-number Year and a Finish (Proof 102, Business Strike 42, Various 6, Specimen 4, Reverse Proof 3, others); FaceValue on 150; Category from the Set categories (Proof Set 58, Mint Set 36, Silver Proof Set 36, ...). **Child rows** (41, with an OriginSetID): every one carries its parent's SetID too; none has a Cost; 32 have a Container.
+- **Lookup_Finishes** has "Various" ("Set-level records only; CoinID must be blank") and "Diamond Field". The app's Add Coin Finish list leaves Various out (the standing Finish-list rule).
+- **Lookup_Categories** `AppliesTo` is "Set", "Coin", "Coin, Set" or "Roll"; "Diamond Field Set" has none. Add Set's Category dropdown is a hard-coded list today (10 values plus "Other").
+- **Lookup_Locations** (`Location`, `Description`; 10 values). Every All.StorageLocation value (6 in use) and every Containers.StorageLocation is on it. Nothing in the app reads it yet.
+- **Containers** (16 rows): every All.Container value (13 in use) matches a ContainerName exactly; 3 are not used yet; every row's StorageLocation agrees with its Container's. No near-duplicates in either list.
+- **All.Seller_Link** (290 rows, 29 values): no near-duplicates by case or spacing, but 7 values are eBay short links rather than names, and eBay sellers are written three ways ("ebay / name", "ebay/name", a bare user name).
+- **SetID on All (Ray, 29 Nov 2026, set build Q1; decided, not built yet):** SetID stays a never-write column for every save and every existing row. Once the set build merges, it is written in exactly one place: the key write of a NEW row (`writeNewRowKeyCells`, on a verified-blank row claimed by `createAllSheetRow`), for a Set's parent row and its child rows, and only a SetID that is exactly a DB_Sets row's SetID (never a product code). A row already on All with a blank SetID is never filled by the app.

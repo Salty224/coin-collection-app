@@ -1,6 +1,6 @@
 # Set build: the app finishes a Set itself (plan only, no code)
 
-Backlog (cf). Plan written 29 Nov 2026 on main `9795f51` (Build 5 merge docs; app.html unchanged since `05de40c`). Nothing here is built. No code until Ray answers the questions at the end and gives the go-ahead.
+Backlog (cf). Plan written 29 Nov 2026 on main `9795f51`; Revision 1 (Ray's answers and the workbook copy) below section 0 overrides the sections it names (Build 5 merge docs; app.html unchanged since `05de40c`). Nothing here is built. No code until Ray answers the questions at the end and gives the go-ahead.
 
 Ray's goal: finishing a Set by hand-editing set.json and having Copilot type All rows is "an untenable methodology". Add Set should work like Add Coin: the app finishes the Set itself.
 
@@ -18,6 +18,39 @@ Mismatches and findings:
 7. Purchase date: Add Set has a Purchase Date input, but only inside the Purchase Details drill-down; `readAddSetPurchaseStorage` does save it into set.json. I cannot tell from here why AY-00760's stayed blank (most likely it was never opened; Ray, did you type a date?). The plan shows it on the main view either way (Q12).
 8. Child photos today are saved plain (`{childId}_obverse.jpg`, no crop, no original). Add Coin's (circle crop, `_cropped` plus `_original`) is not used for Set coins at all.
 9. docs/ref/ADD_SET.md still says "the app NEVER writes the Excel workbook" and "the app never sets Promoted itself". Both stop being true with this build; the write-up is rewritten at its merge.
+
+## Revision 1: Ray's answers and the workbook copy (29 Nov 2026, still plan only)
+
+Ray's answers (29 Nov 2026): Q1 A (SetID only in the key write of NEW rows, never on an existing row; OriginSetID through `writeOriginSetIdCell`); Q2 yes (never a product code as SetID); Q3 read from the copy (below); Q4-Q7 yes; Q8 parent Year blank for a Various Set, otherwise the shared year; parent FaceValue from DB_Sets when the Set matches, blank when not; Q9 yes (sources checked below); Q10-Q15 yes (Q11's `{CollectionID}_receipt.pdf` matches `AY-00760_receipt.pdf`); Q16 yes (research lines defined below); Q17-Q18 yes. The Promote refactor is agreed, shown by negative controls; one merge; Builds 7/8/10 lines, Build 9's definition and the Copilot_Rules change at merge (the rule change itself is Ray's Copilot action). Items 8 and 9 stay in Build 6. Go-ahead given for Stage 1 on one branch, with a stop for TEST 1, but only "if nothing changes": the copy changes the items below, so this revision waits for Ray's R1-R8 before any code.
+
+Read from a workbook copy Ray attached (read-only; nothing from it is committed; no purchase data quoted). Facts are in docs/ref/WORKBOOK.md "Sets in the workbook (29 Nov 2026 copy)".
+
+What changes in the plan (each overrides the section named):
+1. (Section 1 Step 2, Ray's decision 2.) DB_SetComposition has NO CoinID column: SetID, SlotPosition, Denomination, CoinType, MintMark, Qty, Notes, Status. A CoinID appears only inside Notes text on 5 of its 2,312 rows (2 of 243 Sets), and DB_Coins.SetID tags coins for 10 Sets. So "CoinID known" holds for very few Sets. A coin form starts from its slot instead: Denomination, MintMark, Year (the DB_Sets row's Year) and Description (CoinType); then Add Coin's matcher finds the CoinID as for any coin (R1).
+2. (Section 1 Step 1.) Qty is 2 on 205 slots (the double mint sets, e.g. 1947). Each coin of a slot is its own child, and Expected count = the sum of Qty (R2).
+3. (Section 1.) 8 slots hold a Denomination the app's list does not have (blank, "Medal", "N/A", the numbers 1 and 20) and 25 have no MintMark. Such a value starts blank; nothing is guessed (R3).
+4. (Section 2 step 2.) All 41 child rows on All carry their parent's SetID (AY-00760-A and -B included). Children get the parent's SetID in their key write too, under Q1's rule (new rows only) (R4).
+5. (Section 1 Finish screen, Q6.) All 159 Set rows on All have a Finish (Proof 102, Business Strike 42, Various 6, Specimen 4, Reverse Proof 3, others), and Lookup_Finishes has "Various" described as "Set-level records only; CoinID must be blank". The parent gets a Finish: Lookup_Finishes with Various (the "never Various" rule stays for coins), starting at the coins' common Finish or Various when they differ; Finish needs it (R5).
+6. (Section 1 Step 1.) Add Set's Category dropdown is a hard-coded list of 10 plus "Other", and "Other" would be written to All.Category, which no Lookup_Categories row holds. It becomes Lookup_Categories column A where AppliesTo includes "Set" or is blank, in sheet order, no "Other" (R6). Coins keep Add Coin's list.
+7. (Section 5.) A Lookup_Locations sheet exists (10 values; every StorageLocation on All and on Containers is in it). Storage Location's list is Lookup_Locations column A, read-only; "Add new" files a Docket line "add it to Lookup_Locations", as a new Container does for Containers (R7).
+8. (Section 5, Q9's list check.) Containers and locations are clean: no near-duplicates, no swapped values, every All value is on its sheet (3 containers are not used yet). Seller is the messy list: 29 values, 7 of them eBay short links instead of names, and eBay sellers written three ways ("ebay / name", "ebay/name", a bare user name). The list leaves out links and shows values as they are on All; "Add new" snaps to an existing value ignoring case, spaces and the "ebay /" spacing (R8).
+9. (Section 2, parent values.) Year: the number, blank for Various (Ray). FaceValue: DB_Sets.FaceValue of the matched SetID (439 of 441 DB_Sets rows hold a number), blank with no match (Ray). Today 150 of 159 Set rows have one.
+10. (Section 9 follow-up.) Copilot_Rules B11 is not the only rule: B7 (children only when Ray asks), B8 (writing the All row), B10 (Receipts rows) and B11 (Photos rows) all need "not for a Set the app finished"; B6 (DB_Sets / DB_SetComposition rows) stays Copilot's.
+11. Seen, no change: AY-00760 as finished by hand already matches the plan's shape (parent: Multiple, SetID, Finish; children: CoinID, SetID, OriginSetID, no Cost, the parent's Container; Photos `AY-00760_ogp_front.jpg` / `_ogp_back.jpg` as OGP_Obverse / OGP_Reverse, `AY-00760-A_obverse_cropped.jpg`; Receipts `AY-00760_receipt.pdf`). Its parent row has no FaceValue; nothing changes it.
+
+Q16, exactly what "research lines" are. Today `buildSetDraft` writes these into set.json `researchNote` (text as in the code): "GSID pending — new release" (always); "Linked from Sets completeness checklist — {lineage} {year} (SetID {id}); confirm at reconciliation"; "SetID/product code unconfirmed — verify against Mint catalog"; "Product code entered but no DB_Sets match — confirm at reconciliation"; "Not tracked individually — single set-level record, no child coins expected." After Finish, the one Docket research entry for Copilot lists only what is still open, worked out at Finish from what was written, not copied from that text: (a) no SetID written (no DB_Sets match): "add the DB_Sets row (and its DB_SetComposition rows), then the SetID on All row N and on each child's row"; (b) the matched DB_Sets row has a blank GSID: "GSID missing on DB_Sets {SetID}"; (c) the product code typed matched nothing: "product code {code} is on no DB_Sets row". The checklist and "not tracked" lines are not research and are dropped. A coin written with no CoinID gets its own Re-check flag (`flagCoinIdNeedsRelink`), not a line here. No open item = no entry.
+
+New questions (recommendation in brackets):
+- R1. A coin starts from its slot (Denomination, MintMark, Year, Description = CoinType) and the matcher finds the CoinID. A CoinID is taken straight away only when exactly one DB_Coins row carries this SetID with the slot's Denomination, MintMark and Description, or the slot's Notes name a "CoinID C-..." whose DB_Coins row agrees on Denomination and MintMark. Optional: Copilot adds a CoinID column to DB_SetComposition later; the app would read it first when the header has it. [yes; the column is Ray's call]
+- R2. A Qty 2 slot is two coins (-A, -B), Expected count = sum of Qty. [yes]
+- R3. A slot value the app's lists lack starts blank for Ray to pick; the 8 odd Denomination rows go on a Copilot clean-up list for Ray. [yes]
+- R4. Children get the parent's SetID in their key write (as all 41 child rows on All have it). [yes]
+- R5. The parent gets a Finish (Lookup_Finishes with Various), starting at the coins' common Finish, else Various; Finish needs it. [yes]
+- R6. Add Set's Category list from Lookup_Categories (AppliesTo includes Set, or blank), no "Other". [yes]
+- R7. Storage Location's list from Lookup_Locations; a new location files a Docket line. [yes]
+- R8. Seller list as in item 8; a one-off Copilot clean-up of the 7 links and the eBay spellings is Ray's call. [list as proposed; clean-up is your call]
+
+Size: unchanged (L to XL). R1-R3 make Stage 1 a little larger (slot start plus the matcher, Qty), R5-R6 a little (two read-only lists).
 
 ## 1. What Add Set's flow becomes, screen by screen
 
