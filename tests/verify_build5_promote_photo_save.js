@@ -728,4 +728,56 @@ module.exports = defineSuite("build5-promote-photo-save", async ({ check, selfCh
   const HD = await page.evaluate(() => /label\.textContent = "Ready to promote"/.test(renderStagingList.toString()) &&
     !/textContent = "Marked ready/.test(renderStagingList.toString()));
   ok("H1 Staging Review's group heading reads \"Ready to promote\" (no longer \"Marked ready — waiting on reconciliation\")", HD === true, HD);
+
+  // ================= F-5 (29 Nov 2026): taps never fall through a toast =================
+  // Real input (page.mouse: trusted pointer, mouse and click events). A test
+  // button sits under the toast's middle and counts the taps that reach it.
+  const placeBtn = () => page.evaluate(() => {
+    navigate("dashboard");
+    const sp = document.getElementById("splashScreen"); if (sp) sp.style.display = "none"; // the test page's splash sits on top of everything
+    showToast("Saved AY-00999 to Staging on OneDrive (copy) with 3 files · CoinID pending research. Review it under Staging Review. " +
+      "This is a long message so it stays up for a while, the way the Promote and Save messages do on the phone.");
+    const r = document.getElementById("toast").getBoundingClientRect();
+    let b = document.getElementById("f5btn");
+    if (!b) {
+      b = document.createElement("button"); b.id = "f5btn"; b.textContent = "under";
+      b.style.cssText = "position:fixed;z-index:10;width:60px;height:24px;";
+      document.body.appendChild(b);
+      window.__f5hits = 0; b.addEventListener("click", () => { window.__f5hits++; });
+    }
+    b.style.left = (r.left + r.width / 2 - 30) + "px"; b.style.top = (r.top + r.height / 2 - 12) + "px";
+    window.__f5hits = 0;
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2, shown: document.getElementById("toast").classList.contains("show") };
+  });
+  const state = () => page.evaluate(() => ({ hits: window.__f5hits, shown: document.getElementById("toast").classList.contains("show"), guard: !!__toastTapGuardForTest() }));
+  let pt = await placeBtn();
+  await page.mouse.click(pt.x, pt.y);
+  const f5a = await state();
+  await page.mouse.click(pt.x, pt.y);
+  const f5b = await state();
+  await page.evaluate(() => __expireToastTapGuardForTest());
+  await page.mouse.click(pt.x, pt.y);
+  const f5c = await state();
+  ok("F-5a a tap ON a shown toast closes it and never reaches the button underneath", pt.shown && !f5a.shown && f5a.hits === 0, { pt, f5a });
+  ok("F-5b a second tap right after (inside the toast's area, within the guard) is swallowed too", f5b.hits === 0, f5b);
+  ok("F-5c once the guard has passed, a tap there reaches the button again", f5c.hits === 1, f5c);
+  // A toast that times out: the tap that lands as it disappears is swallowed.
+  pt = await placeBtn();
+  await page.evaluate(() => hideToast()); // what the toast's own timer calls
+  await page.mouse.click(pt.x, pt.y);
+  const f5d = await state();
+  const outside = await page.evaluate(() => {
+    const b = document.getElementById("f5btn"); b.style.top = "40px"; b.style.left = "20px";
+    const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  });
+  await page.mouse.click(outside.x, outside.y);
+  const f5e = await state();
+  const f5f = await page.evaluate(() => { document.getElementById("f5btn").click(); return window.__f5hits; });
+  ok("F-5d a toast that just timed out: a tap in its area within the guard is swallowed", !f5d.shown && f5d.guard && f5d.hits === 0, f5d);
+  ok("F-5e a tap OUTSIDE the toast's area during the guard goes through", f5e.hits === 1, f5e);
+  ok("F-5f the guard only stops real input: a script's click() still works", f5f === 2, f5f);
+  const f5g = await page.evaluate(() => ({ max: TOAST_LONG_MAX_MS, guardMs: TOAST_TAP_GUARD_MS }));
+  ok("F-5g the long display times are unchanged (up to 25 s); the guard is 500 ms", f5g.max === 25000 && f5g.guardMs === 500, f5g);
+  await page.evaluate(() => { const b = document.getElementById("f5btn"); if (b) b.remove(); hideToast(); __expireToastTapGuardForTest();
+    const sp = document.getElementById("splashScreen"); if (sp) sp.style.display = ""; });
 }, module);

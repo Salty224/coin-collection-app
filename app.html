@@ -3042,7 +3042,10 @@
     max-width: 90%;
     text-align: center;
   }
-  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  /* (F-5, Build 5 TEST round) A shown toast catches taps (tap to close), so a
+     tap on it never reaches the button underneath; it used to let every
+     tap through (pointer-events: none). */
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); pointer-events: auto; cursor: pointer; }
 
   /* Persistent sidebar/bottom nav removed entirely — navigation is the
      Dashboard cabinet plus the two-control wayfinding chrome. */
@@ -17757,8 +17760,55 @@
     // (about 14 characters a second, up to 25 s); short ones are unchanged.
     const duration = msg.length <= 130 ? Math.max(2600, Math.min(7000, 1800 + msg.length * 40))
       : Math.min(TOAST_LONG_MAX_MS, 1800 + msg.length * 70);
-    toastTimer = setTimeout(() => toast.classList.remove("show"), duration);
+    toastTimer = setTimeout(() => hideToast(), duration);
   }
+  // (F-5, Build 5 TEST round, 29 Nov 2026) Taps never fall through a toast.
+  // A tap ON a shown toast closes it and goes no further. For
+  // TOAST_TAP_GUARD_MS after a toast goes (timed out or tapped), a real tap
+  // inside the area it covered (plus a small margin) is swallowed: Ray tapped
+  // a long toast as it disappeared and the tap landed on Save to Staging.
+  // Only real (trusted) input is guarded; the display times are unchanged.
+  const TOAST_TAP_GUARD_MS = 500;
+  const TOAST_TAP_GUARD_MARGIN_PX = 8;
+  let toastTapGuard = null; // { until, left, top, right, bottom }
+  function hideToast() {
+    const toast = document.getElementById("toast");
+    clearTimeout(toastTimer);
+    if (!toast || !toast.classList.contains("show")) return;
+    const r = toast.getBoundingClientRect();
+    const m = TOAST_TAP_GUARD_MARGIN_PX;
+    toastTapGuard = { until: Date.now() + TOAST_TAP_GUARD_MS, left: r.left - m, top: r.top - m, right: r.right + m, bottom: r.bottom + m };
+    toast.classList.remove("show");
+  }
+  function toastTapPoint(e) {
+    const t = (e.changedTouches && e.changedTouches[0]) || (e.touches && e.touches[0]) || e;
+    return (t && typeof t.clientX === "number") ? { x: t.clientX, y: t.clientY } : null;
+  }
+  function swallowToastTap(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    e.stopImmediatePropagation();
+  }
+  function toastTapGuardListener(e) {
+    if (!e.isTrusted) return;
+    const toast = document.getElementById("toast");
+    if (toast && toast.classList.contains("show") && toast.contains(e.target)) {
+      // On the shown toast: a tap closes it and goes no further. It closes on
+      // pointerup as well as click: on a phone the touchstart is cancelled
+      // here, so no click follows (and any later click falls in the guard).
+      swallowToastTap(e);
+      if (e.type === "pointerup" || e.type === "click") hideToast();
+      return;
+    }
+    const g = toastTapGuard;
+    if (!g || Date.now() > g.until) return;
+    const pt = toastTapPoint(e);
+    if (pt && pt.x >= g.left && pt.x <= g.right && pt.y >= g.top && pt.y <= g.bottom) swallowToastTap(e);
+  }
+  ["pointerdown", "pointerup", "mousedown", "mouseup", "click", "touchstart", "touchend"].forEach(type =>
+    window.addEventListener(type, toastTapGuardListener, { capture: true, passive: false }));
+  function __expireToastTapGuardForTest() { if (toastTapGuard) toastTapGuard.until = 0; } // test-only seam
+  function __toastTapGuardForTest() { return toastTapGuard; } // test-only seam
 
   // ==================================================================
   // SECTION LOADING INDICATOR (retest #10) — a small, generic, reusable
