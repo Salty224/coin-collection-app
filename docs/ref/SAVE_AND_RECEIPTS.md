@@ -723,7 +723,7 @@ supersedes every earlier `_receipt.jpg` reference in this file.
   quietly (no receiptFiles entry, or the Add Set raw-photo fallback) rather
   than breaking capture.
 
-## Photo and receipt saves since Build 5 (A14, N1, (bv), B3; 21 Nov 2026, branch `claude/build5-promote-photo-save`)
+## Photo and receipt saves since Build 5 (A14, N1, (bv), B3; MERGED 29 Nov 2026, branch `claude/build5-promote-photo-save`)
 - A Save uploads every photo's files first, then writes all their rows in one batch (one Photos read; the first failed row stops the rest, which stay pending, "not tried").
 - A14: a CoinPhotos 409 whose file holds exactly the pick's bytes and that no Photos row names is adopted (an earlier attempt's upload whose answer was lost); anything else is never overwritten and the next Save takes a new name. The kept original likewise.
 - N1: a receipt's name is noted before its upload is sent (`onSending`, `p.sentName`); the retry passes it as `landedName` and the byte check adopts the copy that landed.

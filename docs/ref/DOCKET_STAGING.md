@@ -702,8 +702,8 @@ The text (`consistencyResultLines(result, cap)`, shared by the screen and Copy; 
 
 **Not verified.** The F-1 spinner on a device; the check on LIVE (step 7, right after the deploy: its time on LIVE's folders and how many lines LIVE shows).
 
-### Promotions whose photos are not finished (review A3, Build 5, branch `claude/build5-promote-photo-save`, 21 Nov 2026)
+### Promotions whose photos are not finished (review A3, Build 5, branch `claude/build5-promote-photo-save`; MERGED 29 Nov 2026)
 A coin draft with `allRowWritten` (or status Promoted) and files not finished (`coinPromotionUnfinished`), or a Set draft with status Promoted and files not finished (`setPromotionUnfinished`), gets ONE row in "Other / Requires Photos" (Ray's Q1): "AY-… is on All, but its photos are not finished." plus the last attempt's detail this session ("Last try: <file> — <why>", from `promotionProblems`; before any attempt: "The app tries again at each launch."). It counts like the section's other rows (the fob goes up by one). "Try again" (`.docket-retry`, "Trying…") re-reads the draft and runs the same retry as the launch (`movePromotedCoinFiles` / `movePromotedSetFiles`), on the tap only, then redraws. The row disappears once the draft is finished. Mark as promoted no longer skips the move when the coin already has Photos / Receipts rows (Ray's Q2). Write-up: docs/ref/ADD_COIN_WRITE.md "Build 5 of the November 2026 review".
 
-### Staging Review: "Ready to promote" (Build 5 TEST round, 29 Nov 2026)
+### Staging Review: "Ready to promote" (Build 5 TEST round; MERGED 29 Nov 2026)
 The second group of Staging Review (Ready drafts not on All) was headed "Marked ready — waiting on reconciliation", from when Copilot reconciled drafts; it is now "Ready to promote". "Needs a decision" is unchanged. A Ready draft with no CoinID also sits in that group (its row says it needs Re-check or Force Add). The stored status value `COIN_DRAFT_STATUS.READY` ("Ready for reconciliation") is unchanged: it is in every coin.json.
