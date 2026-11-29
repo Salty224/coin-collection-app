@@ -407,6 +407,7 @@ Build 5 result (21 Nov 2026, branch `claude/build5-promote-photo-save`, code `a4
 - Gate (ONE full run, at `75acbf0`): 5370 passed, 0 failed, 0 page errors, 116 suites, 231 s (5325 + 43 new + 2 added).
 - Device TEST: steps 1-7 in section 13 above; step 0 right before the LIVE deploy; step 8 optional.
 - Ray's device TEST (29 Nov 2026, TEST Build 136 `0f7429f`, S25, _Testing): steps 1, 2 (on Wi-Fi), 6 and 7 PASSED; steps 3-5 SKIPPED (Graph's move on a taken name is unverified on a device; covered headless only); step 8 and the LIVE step 0 after the merge. Answers: Q1 accept (uploadBytes stays, BACKLOG (ci)); Q2 accept; Q3 accept, and Build 7 first confirms N4 and A17 still reproduce on the 2 + 2 relabelled lines. Fixes asked on the branch: F-1 close the drawer after a successful Add Coin save; F-2 refuse an empty Save to Staging; F-3 Promote and Force Add each one timed save; the Staging Review heading "Ready to promote"; F-4 investigate only. Done in `6655487` (write-up: docs/ref/ADD_COIN_WRITE.md "TEST round" under Build 5). Ray re-checks F-1 and F-2 on a device, then decides on the merge.
+- Ray's review of the round (29 Nov 2026): accepted; Q1 keep (purchase-only details do not count), Q2 leave as is, closing after Save to Database too is right. One more fix: F-5, taps falling through toasts (done in `05de40c`; write-up under Build 5 "TEST round"). Ray TEST-deploys and re-checks F-1, F-2, F-5 and the Promote log together, then decides on the merge.
 
 ### Build 6: crop fixes: C1 to C10, tests T1 to T7 (M; device TEST)
 
