@@ -1,0 +1,200 @@
+# Set build: the app finishes a Set itself (plan only, no code)
+
+Backlog (cf). Plan written 29 Nov 2026 on main `9795f51` (Build 5 merge docs; app.html unchanged since `05de40c`). Nothing here is built. No code until Ray answers the questions at the end and gives the go-ahead.
+
+Ray's goal: finishing a Set by hand-editing set.json and having Copilot type All rows is "an untenable methodology". Add Set should work like Add Coin: the app finishes the Set itself.
+
+## 0. What I read, and what does not match
+
+Read: CLAUDE.md, docs/CODEMAP.md, docs/BACKLOG.md (cf) and (r), docs/ref/ADD_SET.md, docs/ref/WORKBOOK.md (sheets, Containers), docs/ref/SAVE_AND_RECEIPTS.md (receipt naming), docs/REVIEW_BUILD_PLAN_2026-11.md (Builds 7-10), and in app.html: `buildSetDraft`, `addChildToSetDraft`, `markSetDraftComplete`, `saveCurrentChildUntimed`, `markCurrentSetComplete`, `renderChildStep`, `plannedPromotionMoves`, `movePromotedSetFiles`, `recordPromotedSetRecords`, `processPromotedSetDrafts`, `setPromotionUnfinished`, `finishPromotionFiles`, `promoteCoinDraftToAllSheetInStep`, `createAllSheetRow`, `writeNewRowKeyCells`, `writeOriginSetIdCell`, `applySetLinkageWriteInStep`, `coinDraftToAllValues`, `composeSetName`, `readAddSetPurchaseStorage`, `ensureContainersFetch`, `buildSetChildRow`, the Docket's Set sections.
+
+Mismatches and findings:
+1. CLAUDE.md "Current state" still says LIVE is Build 135 until Ray deploys Build 5. Ray says Build 5 was deployed from main on 29 Nov (build number not given). Fixed in this commit's Current state. Whether step 0 (the pre-deploy check) and step 8 (the first real save, with the save log) were done is not recorded anywhere.
+2. No docs note is dated 23 Oct or titled "edit set saving and split". The nearest are backlog (r) (Ray, 26-27 Oct: Edit Set saving with a conflict check, then split, then partial sales, plus "Coins in this Set" from DB_SetComposition and the Set notes labels) and docs/ref/NAV_DASHBOARD.md "Set notes: report only". Overlap is in section 9.
+3. DB_SetComposition: nothing in app.html reads it and docs/ref/WORKBOOK.md does not list it. Its columns are unknown to me (Q3).
+4. `buildSetDraft` stores `setId: checklistSetId || productCode`. A Mint product code (e.g. "26RJ") is not a SetID (`S-XXYY-TT-##`), so set.json's `setId` can hold a product code today. Harmless while nothing writes it; it matters once the app writes SetID (Q2).
+5. The "Done" bug is in the code as Ray saw it: `markCurrentSetComplete` marks the draft Complete with `children.length` and never looks at the form on screen (AY-00760: Complete with 1 of 2).
+6. The year doubling: `composeSetName` always puts "{Year} " in front of the name. `dbSetTypeName` strips the year only when it LEADS a DB_Sets Description, so a name with the year inside it (e.g. "American Eagle 2026 One Ounce ...") gets a second year in front.
+7. Purchase date: Add Set has a Purchase Date input, but only inside the Purchase Details drill-down; `readAddSetPurchaseStorage` does save it into set.json. I cannot tell from here why AY-00760's stayed blank (most likely it was never opened; Ray, did you type a date?). The plan shows it on the main view either way (Q12).
+8. Child photos today are saved plain (`{childId}_obverse.jpg`, no crop, no original). Add Coin's (circle crop, `_cropped` plus `_original`) is not used for Set coins at all.
+9. docs/ref/ADD_SET.md still says "the app NEVER writes the Excel workbook" and "the app never sets Promoted itself". Both stop being true with this build; the write-up is rewritten at its merge.
+
+## 1. What Add Set's flow becomes, screen by screen
+
+Step 1 (the Set itself), mostly as today:
+- Product code, Name, Year, Category, Track coin by coin, Expected count, sub-groups, the Set's photo section, Purchase Details, Storage.
+- New: Purchase Date sits on the main view (not only in the drill-down). Seller, Storage Location and Container are pick lists with "Add new..." (section 5).
+- New: when the product code (or the Sets checklist) matches a DB_Sets row, the app reads that SetID's DB_SetComposition rows: Expected count starts at their number (still editable), and the coins to capture are listed ("1. 2026-P Lincoln Cent Proof ...").
+- Name fix: the year is put in front only when the name does not already hold that year as a word.
+- "Reserve ID & start" writes set.json as today (no-overwrite first write, A16).
+
+Step 2 (the coins), now Add Coin's own form in a "coin of a Set" mode (Q4):
+- Header: "Coin 2 of 5 in 2026 United States Mint Proof Set · AY-00770-B".
+- When the Set has DB_SetComposition rows, the form starts from the next row: its CoinID's DB_Coins row fills the form exactly as an Add Coin match does (Denomination, Year, Mint, Variety, Description, Finish ...); Ray can change anything and the match follows the form. With no rows, the form starts blank (Year from Step 1) and Add Coin's normal lookup runs. Nothing blocks.
+- Photos: Add Coin's photo section. Obverse / Reverse use the circle crop, and the capture (capsule and all) is kept as `{childId}_obverse_original.jpg` beside `{childId}_obverse_cropped.jpg`. Holder, Reference, COA and Other work as on Add Coin.
+- Hidden in this mode: Purchase Details and the receipt (cost is on the parent only, Ray's decision 4), Assign to Album, Save to Staging / Save to Database.
+- Buttons: "Save coin" (writes the coin into set.json and its photos into Staging/{parent}/, nothing on All), Pause (as today: fields and photos survive), Done.
+- A list of the coins already captured, each with Edit (opens it in the same form); the last one can be removed (Q14).
+
+Done (fixed):
+- A coin on screen that is not saved: "The coin on screen is not saved. Save it / Discard it / Keep editing." Never silently dropped.
+- Fewer coins than expected: "You have 1 of 2 coins. Keep adding / Finish with 1 (the count becomes 1)." Never silently Complete with coins missing.
+- Then the draft is "Ready to finish" (stored status unchanged, Q13) and the app opens the Finish screen.
+
+Finish screen (new; also reached from the Docket's card for the Set):
+- What will be written: the parent row (name, SetID or "none", Category, cost, seller, date, storage) and one line per coin (thumbnail, identity, CoinID or "no CoinID: Re-check later"), the files to move and the rows to write.
+- Gaps: a coin missing Denomination, Finish or Category stops Finish and says which (Edit it); a blank Purchase Date or Seller is a warning only (Q12).
+- One button, "Finish set". It shows each step as it happens, then a result list: every row written with its sheet row, every link, every file moved, every Photos / Receipts row, and anything not finished with what to do ("Finish again" or "the app tries again at launch"). The save log gets one timed entry, "Finish set AY-00770".
+
+Docket:
+- A Set that is Ready to finish sits in the Staging section with Finish set, Edit and Reject (Q15), not under "Awaiting Copilot Research" with no actions.
+- After Finish, the Set's research lines (GSID pending, SetID not confirmed) become one Docket research entry for Copilot (Q16); a coin written with no CoinID is flagged for Re-check (`flagCoinIdNeedsRelink`).
+- A Finish whose rows landed but whose files did not finish is listed under "Other / Requires Photos" with Try again, exactly as a coin (Build 5).
+
+Set Details: "Coins in this Set" shows each child's Obverse thumbnail (OneDrive thumbnail, `ensureCoinPhotoThumb`) in place of the coin icon; the icon stays when a child has no Obverse.
+
+## 2. Finish set: the writes, in order
+
+Before anything is written (reads only): the draft is read fresh; every column any row will write must be on All's header (F6); the gaps above; the reservation's id is still free or already this Set's.
+
+Then, one write step (`runWorkbookStep`, one Excel session) per row, parent first so a child never points at a parent row that does not exist:
+1. Parent row: look for the id (twice, as Promote does). None: claim the first blank row (`createAllSheetRow`), keys in one request: CollectionID and (Q1) SetID. Then the values (`saveCoinRowToWorkbook` with no snapshot): Denomination "Multiple", Description (the Set name), Year, Category, Cost, Shipping, PurchaseDate, Seller_Link, StorageLocation, Container, Status "Owned", Reviewed blank, LastModified last. A row already there (an earlier Finish that stopped): compared first, blank cells filled, a different value refuses the whole Finish and names the field (Promote's rule, F3 / F7).
+2. Each child, -A, -B, ... in order: the same look / claim / compare; keys CollectionID and CoinID (blank when not known, Q5); values from its form (no Cost, Shipping, PurchaseDate or Seller, Q7); then the link: OriginSetID = the parent's CollectionID (Q1 decides whether it rides in the key write or goes through `writeOriginSetIdCell`).
+3. set.json records each row as it lands (`rowsWritten: { id: sheetRow }`, `linked: { id: true }`), so Finish again skips nothing and repeats nothing. When every row and link is in: `allRowWritten: true`, status Promoted (the app sets it now), set.json written.
+4. Only then the files and records: `movePromotedSetFiles` (Build 5's look-first `moveItem`, never over a file) and `recordPromotedSetRecords` (Build 5's batch row writer, one Photos read per record): the Set's photos and receipt on the parent's id, each coin's photos on its own id (the crop's row; its kept original beside it, as for a coin). When all are in: `filesMovedOnPromotion: true`.
+5. The result list (section 1).
+
+A stop anywhere leaves everything written so far correct and recorded; Finish again picks up from set.json and a fresh read. A key write Graph confirmed but no read shows yet stops with "not showing yet" and refuses to claim a second row (`KEYS_NOT_VISIBLE_YET`), as Promote does.
+
+Launch retry (Ray's constraint): `setPromotionUnfinished` becomes the coin rule, "`allRowWritten` (or status Promoted, for Sets finished outside the app) and files not moved". It moves files and writes Photos / Receipts rows only; it never writes All. A Set whose All rows are half written is never touched at launch: it waits on the Docket for Ray's Finish again.
+
+Old-shape drafts (children with plain `{childId}_obverse.jpg`, the Package front as `set.jpg`, e.g. the _Testing Set drafts from Build 131) are finished the same way; their files move under the new names (section 6) (Q18).
+
+## 3. Functions touched or added
+
+New:
+- `finishSetDraft(id)` with the lock `setFinishInFlight` (a double tap joins the first; invariant 8 gains the name) around `finishSetDraftUnlocked`.
+- `setFinishPlan(draft)` (pure: the rows, their values, the gaps; used by the Finish screen and the write, so the screen shows exactly what will be written).
+- `setParentAllValues(draft)`, `setChildAllValues(draft, child)` (built on `coinDraftToAllValues`).
+- `promoteValuesToAllSheetInStep(id, values, opts)`: the look / relook / claim / compare / save core taken out of `promoteCoinDraftToAllSheetInStep`, so Promote and Finish run the same code. Promote's behaviour must not change: its suites and the fi_promote / fi_force_add KNOWN lists stay exactly as they are (that is the check on the refactor). `allRowHoldsCoinDraft` gets a values form for the same reason.
+- The child mode of Add Coin's form: `addCoinSetChildContext` (parent id, child id, composition row), `saveSetChildFromAddCoinForm`, `uploadSetChildPhotos` (Staging/{parent}/, through `uploadSetDraftFile`: never over a file).
+- DB_SetComposition read: an optional sheet read with the other optional sheets (`applyLiveNavOptionalRows`; missing or failed = no rows, never a block), `setCompositionRowsFor(setId)`.
+- `renderSetFinishScreen`, `renderSetFinishResult`, the Docket card actions, `rejectStagedSet` (A4's rule: refused when the parent or any child is on All, or a read fails).
+- The shared pick list (section 5).
+
+Changed:
+- `markCurrentSetComplete` (the Done guards), `composeSetName` (no doubled year), `buildSetDraft` (children in coin-draft shape; `setId` holds only a DB_Sets SetID, Q2), `setPromotionUnfinished` (the coin rule), `plannedPromotionMoves` / `recordPromotedSetRecords` (new names, children's gallery photos), `buildSetChildRow` (thumbnail), `galleryFilenameFor`'s Package suffixes (Q10), the receipt name (section 6).
+- Q1 option A: `writeNewRowKeyCells(row, id, coinId, keys)` and `createAllSheetRow(id, coinId, keys)` take the parent's SetID (and, if Ray agrees, a child's OriginSetID) for a brand-new row only.
+
+Writers used: `createAllSheetRow` (with `writeNewRowKeyCells`), `saveCoinRowToWorkbook`, `writeOriginSetIdCell` (per Q1), `claimRecordRow` via `writePhotoRowsBatch` / `writeRecordRowInStep` / `writeReceiptRow` / `commitBinderReceipt`, `moveItem` via `moveFileWithoutOverwrite`. No seventh All writer under option A; `addTableRow` keeps its two callers (`createAllSheetRow`, `claimRecordRow`); no new table is written (Q9).
+
+## 4. Data-safety rules that apply
+
+- Copilot_Rules append-only: Finish never inserts, deletes or sorts rows inside All, Photos or Receipts; it claims blank rows inside the table (invariant 7) and writes by address.
+- Invariant 1: SetID and OriginSetID stay never-write for the general save; they go only through the key writer / the link writer. Formula columns untouched; a formula cell refuses.
+- Invariant 2: six All writers; option A widens `writeNewRowKeyCells` (new rows only, verified blank), option B adds a seventh (Q1).
+- Invariant 3: header and row resolved fresh at each write; the Photos tab read once per record batch (B3).
+- Invariant 4 / Promote's rule: an existing row is never overwritten: blank cells filled, a different value refuses.
+- Invariant 5: Reviewed blank and LastModified last on each row the save writes.
+- Invariant 6: PurchaseDate through `toWorkbookDate`.
+- Invariant 7: claim inside the creation lock, `claimedRows`, keys verified on exactly one row, "not showing yet" never claims a second row. Photos / Receipts ids minted inside the lock.
+- Invariant 9: files never overwritten; moves look first; a receipt is "the same document" by bytes; one ReceiptID never points at two files.
+- Invariant 14: non-optimistic; per-item results named; a part-landed batch says what landed.
+- Invariant 15: membership only from the child's OriginSetID; SetID is the catalogue id on the parent, never membership.
+- Invariant 16: only Ray's tap changes a draft's state (Done, Finish, Reject); the launch retry finishes files only.
+- Invariant 17 / 18: writes only when the session is checked and online; one Excel session per write step.
+- Newest-row rule (Copilot_Rules A12, finding A19): the parent's id comes from the reservation as now; the children's ids hang off it; nothing new.
+- The 5-minute wait after an Excel / Copilot edit, and (bi), are unchanged: Finish is a save like any other.
+
+## 5. Pick lists with "Add new" (Seller, Storage Location, Container)
+
+Proposed source (Q9):
+- Container: the Containers sheet's ContainerName (already read, `ensureContainersFetch`). Picking a container fills Storage Location from its Containers row (what `resolveStorageLocation` already shows).
+- Storage Location: the Containers sheet's StorageLocation values plus the distinct values on owned All rows.
+- Seller: the distinct names in All.Seller_Link (URLs left out), one spelling per name (the most used).
+- "Add new...": a text box; a value that matches an existing one apart from case and spaces is replaced by the existing one, so near-duplicates do not start. The new value is written only on the record being saved; no list sheet is written. A new Container also files a Docket line "New container X: add it to the Containers sheet" (the Containers sheet stays never-written, invariant 3).
+- One control, used by Add Set Step 1, Add Coin, the Staging-draft edit and Edit Coin. Edit Set waits for (r).
+- Similar fields: GradeSource, Finish and Category already come from Lookup_ sheets and are left alone.
+
+## 6. Naming
+
+- Package photos: `{id}_ogp_front.jpg` / `{id}_ogp_back.jpg` (today front lands as `{id}_set.jpg`, back as `{id}_ogp_reverse.jpg`). For new files only, wherever the gallery names a Package front / back (Add Set, Edit Set, Manage Photos). Existing files and rows keep their names. PhotoType stays OGP_Obverse / OGP_Reverse (Q10).
+- Receipt (Q11): a choice on Add Set's receipt slot, "This receipt is for: this Set only / an order with other items" (default this Set only).
+  - This Set only: `{id}_receipt.pdf` (the Set's CollectionID, as today).
+  - An order with other items: `Seller_YYYY-MM-DD_receipt.pdf` (`receiptSellerDateName`, already built and tested, unused until now); Finish needs Seller and Purchase Date for it. If CoinReceipts already holds that name with the same bytes, its ReceiptID is reused (a shared receipt); different bytes take `_02`.
+  - Attaching that file to the order's other items stays Batch Receipt's job (still a placeholder).
+- The Receipts row goes on the parent only.
+
+## 7. Size, and stages
+
+Size: L to XL. Rough: +1,800 to 2,500 lines in app.html, 4 new suites (300 to 450 checks), several suites updated.
+
+Recommended (Q17): one branch, two device TEST rounds, one merge and one full npm test:
+- Stage 1 (L): Add Coin's form in "coin of a Set" mode, DB_SetComposition start, circle crop with `_original`, Edit / remove a captured coin, the Done guards, the name fix, Purchase Date on the main view. Writes Staging only. TEST 1.
+- Stage 2 (L): Finish set (rows, SetID, links, files, records), the Finish screen and result, the launch-retry rule, the Docket actions and Reject, naming, the thumbnails, fi_finish_set. TEST 2, on the Set captured in TEST 1.
+- Pick lists (S to M) as their own small build right after: they change Add Coin's and Edit Coin's forms, and keeping them apart keeps both TESTs readable.
+Merging Stage 1 alone is not recommended: its set.json shape (coin-draft children, gallery photos) could then be finished neither by the app nor by the old Copilot route.
+
+Full npm test: once, at the merge gate (two TEST rounds, still one full run).
+
+## 8. Tests
+
+New suites (each starts with `const ok = check; selfCheck(ok);`, statuses copied from the code: `SET_STATUS.*`, `COIN_DRAFT_STATUS.*`):
+- `verify_set_child_form.js`: the child mode (header, hidden sections, composition start fills from DB_Coins, no composition = normal lookup, the circle crop saves `_cropped` + `_original` into Staging/{parent}/, Pause / resume, Edit a captured coin, remove the last, Done with an unsaved coin, Done with fewer than expected, the name never doubles the year, Purchase Date read).
+- `verify_set_finish.js` (mock workbook): parent row values (Multiple, SetID by the key writer only, Cost on the parent only), children (CoinID, OriginSetID = parent, no Cost), Reviewed blank and LastModified last on each, rows claimed blank, set.json progress fields, files under the new names, Photos rows per id with the crop / original rule, Receipts row on the parent, both receipt names, an existing row filled / refused, a second Finish writes nothing, a double tap writes one set of rows, "not showing yet" stops without a second claim, a not-tracked Set writes the parent only, an old-shape draft, the launch-retry rule both ways (half-written rows never retried at launch; an old Promoted Set still retried), Reject refused when any row is on All.
+- `verify_fi_finish_set.js`: every write request of Finish in turn fails, or lands with its answer lost, then Finish again; the KNOWN list holds only lines tagged with an open finding (for example A7 / A8 "answer lost" cases Build 8 fixes); an untagged line is a regression. A second flow sweeps "Save coin" (Staging writes) in the child mode (fi_add_set covers only the start).
+- `verify_pick_lists.js` (with the pick-list build): sources, dedupe, "Add new" snapping to an existing value, Container filling Storage Location, the Docket line for a new container, nothing written to a list sheet.
+
+Negative controls (each put in, run, must fail its named checks, taken out): SetID sent through the general save; a child's link skipped; Cost written on a child; files moved before the rows; the old launch-retry rule; Done ignoring the form on screen; the old `composeSetName`; an existing row overwritten instead of compared; the `setFinishInFlight` lock removed; "not showing yet" ignored; the product code written as SetID. And the refactor's own check: Promote's suites and fi_promote / fi_force_add KNOWN lists unchanged.
+
+Suites to update (follow the design, never weaken): the addset suites (`verify_addset_track_individually`, `verify_addset_year`, `verify_bug3_photo_pause`, `verify_addset_receipt_pdf`), `verify_fi_add_set`, and the suites that name `set.jpg` / `_ogp_reverse` (`verify_ogp_open_ended`, `verify_build3_data_safety`, `verify_build5_promote_photo_save`, `verify_photo_receipt_write`, `verify_receipts_photos_alignment`, `verify_in_app_viewer`, `verify_photo_fullres`) where the new names apply.
+
+Device TEST on _Testing (S25, a TEST build of the branch); set promotion's first real device test:
+
+TEST 1 (Stage 1):
+1. Add Set for a catalogued Set that has DB_SetComposition rows (Ray picks a small one): Expected count filled, coin 1 starts from its row.
+2. Obverse with the circle crop: Staging/{id}/ holds `_cropped` and `_original`.
+3. Pause in the middle of coin 2, resume: fields and photos back.
+4. Done with a coin on screen: the warning. Done with fewer than expected: the count question.
+5. A Set with no composition rows: the normal lookup, nothing blocks.
+6. A name with the year inside: not doubled. Purchase Date on the main view.
+
+TEST 2 (Stage 2):
+7. Finish set on TEST 1's Set: the result list; on _Testing All the parent row (Multiple, SetID, Cost, date, seller) and the children (CoinID, OriginSetID, no Cost); Photos and Receipts rows; files in CoinPhotos / CoinReceipts under the new names; Staging holds only set.json.
+8. Set Details: child thumbnails; on a child, the "Belongs to" chip.
+9. A not-tracked Set: parent row only.
+10. Airplane mode right after the parent row lands, then Finish again: no second row anywhere.
+11. A receipt for "an order with other items": `Seller_YYYY-MM-DD_receipt.pdf`.
+12. Double tap Finish: one set of rows.
+13. Reject on a Set not on All (folder deleted) and on one that is (refused).
+14. Docket > Check files and rows afterwards: nothing new.
+After merge and the LIVE deploy: the first real Set on LIVE with the save log Copy.
+
+## 9. Overlap with (r) and later builds
+
+- (r) Edit Set saving / split / partial sale: not designed here. The Finish writes a NEW parent row through the normal save; Edit Set still saves most fields to the session only (Build 7's A10 makes those read-only). Children are ordinary coin rows (Edit Coin works on them); split and partial sale will use the existing detach. (r)'s item 1 ("Coins in this Set" from DB_SetComposition) gets its data source from this build.
+- Build 6 keeps items 8 and 9 (Recrop keeping its source as `_original`; Details showing the original).
+- Lines for the build plan, added at this build's merge: Build 7 "covers the set build's writes" (A15, A17, A20 apply to Finish's adopt path and its shared receipt); Build 8 the same (the deadline and read-back cover Finish's requests); Build 10 the same (Finish's rows go through `saveCoinRowToWorkbook`); Build 9: a finished Set = `allRowWritten`, status Promoted, `filesMovedOnPromotion`, every record written.
+- Follow-up for Ray after this ships: Copilot_Rules B11 changes so Copilot never adds Photos / Receipts rows (or All rows) for a Set the app finished; Copilot keeps GSID research.
+- AY-00760 (finished by hand) is left alone. If its set.json has status Promoted and `filesMovedOnPromotion: true`, nothing touches it; if not, the launch retry would try its files again, as today.
+
+## 10. Questions for Ray (recommendation in brackets)
+
+- Q1. SetID on the parent row. A: `writeNewRowKeyCells` also writes the parent's SetID, in the same request as its CollectionID, on a brand-new verified-blank row only (no seventh writer; invariant 2's wording changes); a row found already on All with a blank SetID is then not filled by the app, only listed for Copilot. B: a seventh writer `writeSetIdCell` (one column, blank cell only). C: Copilot fills SetID from a Docket line. And: under A a child's OriginSetID could ride in its key write too (one request, no lag window), instead of your decision 1's `writeOriginSetIdCell`. [A for SetID; for OriginSetID keep `writeOriginSetIdCell` as you decided, with the row's CollectionID checked by address just before, unless you prefer the key write]
+- Q2. Only a SetID that is exactly a DB_Sets row's SetID (from the product-code match or the checklist) is written; never the product code; otherwise blank and a Docket line for Copilot. [yes]
+- Q3. DB_SetComposition's header row and 2-3 sample rows, from Copilot (is it keyed by SetID, one CoinID per row, a quantity, a mint or sub-group column?). [needed before Stage 1's code]
+- Q4. The child form is Add Coin's own form in a "coin of a Set" mode, not a bigger copy of today's Step 2 form. [yes: one form, one matcher, one photo section]
+- Q5. A coin with no confident CoinID at Finish is written with a blank CoinID (as Force Add) and flagged for Re-check. [yes; the other choice blocks Finish]
+- Q6. Each coin needs Denomination, Finish and Category (as Promote); the parent needs Category, not Finish. [yes]
+- Q7. On child rows: Cost, Shipping, PurchaseDate and Seller on the parent only; Storage Location and Container copied from the parent onto each child (editable before Finish). [yes to both]
+- Q8. Parent Year for a "Various" Set: blank [blank] or the text "Various". Parent FaceValue: blank [blank] or the children's total.
+- Q9. Pick-list sources as in section 5; "Add new" writes no list sheet; a new Container files a Docket line for the Containers sheet; used on Add Set, Add Coin, the Staging-draft edit and Edit Coin (Edit Set with (r)). [yes]
+- Q10. `{id}_ogp_front.jpg` / `{id}_ogp_back.jpg` for new Package files everywhere; PhotoType stays OGP_Obverse / OGP_Reverse; existing files keep their names. [yes]
+- Q11. "{setID}_receipt.pdf" means the Set's CollectionID (AY-00770_receipt.pdf), since SetID can be blank and every copy of a product shares it; the choice on the receipt slot decides the multi-item name; linking that file to the order's other items waits for Batch Receipt. [yes]
+- Q12. Purchase Date on Step 1's main view; a blank one (and a blank Seller) warns at Finish but does not block. [warn, do not block]
+- Q13. The stored status stays "Complete — pending research" (Copilot and old drafts know it), shown as "Ready to finish"; the app sets "Promoted" itself at Finish. [yes]
+- Q14. Before Finish any captured coin can be edited; only the last one can be removed, so ids stay -A, -B, ... with no gaps. [yes]
+- Q15. Reject on a Set draft's card, with A4's rule (refused when the parent or any child is on All, or a read fails). [yes]
+- Q16. After Finish, the Set's research lines become one Docket research entry for Copilot. [yes]
+- Q17. One branch, two TEST rounds, one merge; pick lists as their own small build right after. [yes]
+- Q18. Old-shape Set drafts (LIVE and _Testing) are finished by the same Finish, files moved under the new names; no migration step. [yes]
