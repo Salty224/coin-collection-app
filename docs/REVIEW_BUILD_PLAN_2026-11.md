@@ -406,6 +406,7 @@ Build 5 result (21 Nov 2026, branch `claude/build5-promote-photo-save`, code `a4
 - Affected suites while iterating: 46 suites (2932 / 4 failed at first, the 4 following the design as above, then green), fi_ 4 sweeps (42 s each).
 - Gate (ONE full run, at `75acbf0`): 5370 passed, 0 failed, 0 page errors, 116 suites, 231 s (5325 + 43 new + 2 added).
 - Device TEST: steps 1-7 in section 13 above; step 0 right before the LIVE deploy; step 8 optional.
+- Ray's device TEST (29 Nov 2026, TEST Build 136 `0f7429f`, S25, _Testing): steps 1, 2 (on Wi-Fi), 6 and 7 PASSED; steps 3-5 SKIPPED (Graph's move on a taken name is unverified on a device; covered headless only); step 8 and the LIVE step 0 after the merge. Answers: Q1 accept (uploadBytes stays, BACKLOG (ci)); Q2 accept; Q3 accept, and Build 7 first confirms N4 and A17 still reproduce on the 2 + 2 relabelled lines. Fixes asked on the branch: F-1 close the drawer after a successful Add Coin save; F-2 refuse an empty Save to Staging; F-3 Promote and Force Add each one timed save; the Staging Review heading "Ready to promote"; F-4 investigate only. Done in `6655487` (write-up: docs/ref/ADD_COIN_WRITE.md "TEST round" under Build 5). Ray re-checks F-1 and F-2 on a device, then decides on the merge.
 
 ### Build 6: crop fixes: C1 to C10, tests T1 to T7 (M; device TEST)
 
@@ -426,6 +427,8 @@ Added by Ray (14 Nov 2026) from Part C of the review. Display and pixel code onl
 - Device TEST: a trimmed and a turned Holder at 50 MP; an Obverse and a Reverse cut from a 50 MP holder; a PNG Reference; Use still on screen without scrolling (the (bs) rule). Added by Ray (14 Nov 2026) for C9, because the kept original's name is shared with Replace, Recrop and Purge: on a coin whose kept original has a different file ending from its display copy (a PNG pick: `_original.png` beside `_cropped.jpg`), do a Replace, a Recrop and a Purge, and check each finds, keeps or removes the right files.
 
 ### Build 7: small fixes pack: A9, A10, A15, A17, A20 (S each; M together)
+
+Added by Ray (29 Nov 2026, Build 5 TEST round Q3): before relying on them, first confirm that N4 and A17 still reproduce on the 2 + 2 lines Build 5 relabelled ("Photos!A#:H#,G#:G#" in verify_fi_purge, "Receipts!A#:D#,D#:D#" in verify_fi_receipts); their other 6 lines vanished because Build 5 merged the separate format request into the row's own request.
 
 Also (Ray, 15 Nov 2026, Build 2 Q2): N2, N3, N4 (Purge leftovers; fixes in "Build 2 result" under Build 2). Delete their KNOWN lines in verify_fi_purge.
 
