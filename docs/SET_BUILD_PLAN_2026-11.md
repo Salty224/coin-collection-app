@@ -28,7 +28,7 @@ Read from a workbook copy Ray attached (read-only; nothing from it is committed;
 What changes in the plan (each overrides the section named):
 1. (Section 1 Step 2, Ray's decision 2.) DB_SetComposition has NO CoinID column: SetID, SlotPosition, Denomination, CoinType, MintMark, Qty, Notes, Status. A CoinID appears only inside Notes text on 5 of its 2,312 rows (2 of 243 Sets), and DB_Coins.SetID tags coins for 10 Sets. So "CoinID known" holds for very few Sets. A coin form starts from its slot instead: Denomination, MintMark, Year (the DB_Sets row's Year) and Description (CoinType); then Add Coin's matcher finds the CoinID as for any coin (R1).
 2. (Section 1 Step 1.) Qty is 2 on 205 slots (the double mint sets, e.g. 1947). Each coin of a slot is its own child, and Expected count = the sum of Qty (R2).
-3. (Section 1.) 8 slots hold a Denomination the app's list does not have (blank, "Medal", "N/A", the numbers 1 and 20) and 25 have no MintMark. Such a value starts blank; nothing is guessed (R3).
+3. (Section 1.) 6 slots hold a Denomination Add Coin's list does not have (3 blank, 1 "N/A", the numbers 1 and 20; corrected 30 Nov 2026: the 4 "Medal" slots are fine, Medal is an Add Coin denomination, so the earlier "8" was wrong) and 25 have no MintMark. Such a value starts blank; nothing is guessed (R3). The 6 are on BACKLOG (cm).
 4. (Section 2 step 2.) All 41 child rows on All carry their parent's SetID (AY-00760-A and -B included). Children get the parent's SetID in their key write too, under Q1's rule (new rows only) (R4).
 5. (Section 1 Finish screen, Q6.) All 159 Set rows on All have a Finish (Proof 102, Business Strike 42, Various 6, Specimen 4, Reverse Proof 3, others), and Lookup_Finishes has "Various" described as "Set-level records only; CoinID must be blank". The parent gets a Finish: Lookup_Finishes with Various (the "never Various" rule stays for coins), starting at the coins' common Finish or Various when they differ; Finish needs it (R5).
 6. (Section 1 Step 1.) Add Set's Category dropdown is a hard-coded list of 10 plus "Other", and "Other" would be written to All.Category, which no Lookup_Categories row holds. It becomes Lookup_Categories column A where AppliesTo includes "Set" or is blank, in sheet order, no "Other" (R6). Coins keep Add Coin's list.
@@ -49,6 +49,10 @@ New questions (recommendation in brackets):
 - R6. Add Set's Category list from Lookup_Categories (AppliesTo includes Set, or blank), no "Other". [yes]
 - R7. Storage Location's list from Lookup_Locations; a new location files a Docket line. [yes]
 - R8. Seller list as in item 8; a one-off Copilot clean-up of the 7 links and the eBay spellings is Ray's call. [list as proposed; clean-up is your call]
+
+Ray's answers to R1-R8 (30 Nov 2026): R1 yes, plus a `CoinID` column on DB_SetComposition (appended after Status, column I; Copilot fills a Set's rows just before Ray adds that Set; the app reads it first when filled; a Qty 2 slot's coins share it); R2 yes; R3 yes (the odd rows on BACKLOG (cm)); R4 yes; R5 yes (replaces Q6 for the parent); R6 yes; R7 yes; R8 as proposed (Ray's eBay form is "ebay/name"; the app never rewrites existing values; Ray has Copilot clean up the links and spellings). The Copilot_Rules B7, B8, B10, B11 changes are Ray's action after the merge. Go-ahead: build Stage 1 on one branch, one full gate, push, stop for TEST 1, no merge.
+
+Status (30 Nov 2026): Stage 1 BUILT on `claude/set-build-cf`, waiting on Ray's TEST 1 (write-up and TEST steps: docs/ref/ADD_SET.md "Set build, Stage 1"). Stage 2 not started.
 
 Size: unchanged (L to XL). R1-R3 make Stage 1 a little larger (slot start plus the matcher, Qty), R5-R6 a little (two read-only lists).
 
