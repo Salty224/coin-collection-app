@@ -190,6 +190,16 @@
     font-size: 12px; font-weight: 700; text-align: center;
   }
   .session-bar.is-trouble { background: #8a5a00; }
+  /* (Set build, Stage 1) Add Coin's "coin of a Set" mode (applySetChildModeUI):
+     the coin's purchase, receipt, storage and album are the parent's, and its
+     Save is Save coin / Pause / Done. */
+  #setChildActions { display: none; }
+  #view-addcoin.set-child-mode #setChildActions { display: block; }
+  #view-addcoin.set-child-mode :is(#saveToDatabaseBtn, #saveToStagingBtn, #stagingEditSaveHint, #addCoinInterimBanner,
+    #addCoinMockNote, .set-child-hide) { display: none !important; }
+  .set-child-saved .set-child-edit, .set-child-saved .set-child-remove {
+    background: var(--bg-elevated); color: var(--gold-bright); border: 1px solid var(--case-border);
+    border-radius: 6px; padding: 8px 12px; min-height: 44px; margin-left: 6px; cursor: pointer; }
   .session-bar.hidden { display: none; }
   .session-bar button { all: unset; cursor: pointer; margin-left: 10px; text-decoration: underline; }
   .session-bar button.hidden { display: none; }
@@ -197,6 +207,7 @@
      a tap gives a toast (wireReadOnlyTaps()). */
   body.session-read-only :is(#browseEditSaveBtn, #browseEditSetSaveBtn, #saveToDatabaseBtn, #saveToStagingBtn,
     #addCoinMatchNoneBtn, #batchReceiptSaveBtn, #addSetChildSaveBtn, #addSetChildDoneBtn, #addSetChildPauseBtn,
+    #setChildSaveBtn, #setChildPauseBtn, #setChildDoneBtn,
     #managePhotosSaveLabelsBtn, #spotReviewConfirmBtn, #browseDetailEditBtn, #acqAddCoinBtn, #acqAddSetBtn,
     #acqBatchReceiptBtn, #addSetStartBtn, #editSetLinkCoinBtn, #spotEditReviewBtn, .staging-btn) { opacity: 0.45; }
   .newer-build-bar button {
@@ -4136,6 +4147,13 @@
           <span class="msg" id="editDraftMsg"></span>
         </div>
 
+        <!-- (Set build, Stage 1) Which Set and coin the form is bound to in its
+             "coin of a Set" mode. Not clearable, like editDraftBanner. -->
+        <div class="banner context-banner hidden" id="setChildBanner">
+          <span class="icon">📦</span>
+          <span class="msg" id="setChildMsg"></span>
+        </div>
+
         <div class="banner context-banner hidden" id="wishlistOriginBanner">
           <span class="icon">⭐</span>
           <span class="msg" id="wishlistOriginMsg"></span>
@@ -4665,6 +4683,11 @@
           <button class="save-btn" id="saveToDatabaseBtn" style="display:none;">Save to Database</button>
           <button class="save-btn" id="saveToStagingBtn" style="background:var(--bg-elevated); color:var(--gold-bright); border:1px solid var(--case-border);">Save to Staging</button>
           <div class="save-clean-hint" id="stagingEditSaveHint">No changes to save.</div>
+          <div id="setChildActions">
+            <button type="button" class="save-btn" id="setChildSaveBtn">Save coin</button>
+            <button type="button" class="save-btn" id="setChildDoneBtn" style="background:var(--bg-elevated); color:var(--gold-bright); border:1px solid var(--case-border); margin-top:10px;">Done — the Set is ready to finish</button>
+            <button type="button" class="save-btn" id="setChildPauseBtn" style="background:none; color:var(--text-muted); border:none; margin-top:4px;">Pause — finish this coin later</button>
+          </div>
           <div class="placeholder-note" id="addCoinMockNote">Layout preview only — no OneDrive write happens yet; Staging/CollectionID reservation is simulated in-memory for this mockup.</div>
         </div>
       </section>
@@ -4986,20 +5009,15 @@
              Optional itself — "any Category not listed" (including left blank)
              defaults to NO, same as the three named standard-issue categories. -->
         <label for="addSetCategory">Category</label>
+        <!-- (Set build R6) Filled by populateAddSetCategoryOptions(): the
+             Lookup_Categories rows whose AppliesTo includes "Set" (or is
+             blank), in sheet order; ADD_SET_CATEGORY_FALLBACK until that sheet
+             has been read. No "Other": it would write a Category no
+             Lookup_Categories row holds. -->
         <select id="addSetCategory">
           <option value="">— select (optional) —</option>
-          <option value="Mint Set">Mint Set</option>
-          <option value="Proof Set">Proof Set</option>
-          <option value="Silver Proof Set">Silver Proof Set</option>
-          <option value="Commemorative">Commemorative</option>
-          <option value="Silver Eagle">Silver Eagle</option>
-          <option value="Reverse Proof Set">Reverse Proof Set</option>
-          <option value="Prestige Set">Prestige Set</option>
-          <option value="Legacy Collection">Legacy Collection</option>
-          <option value="Assembled Set">Assembled Set</option>
-          <option value="Best of the Mint Set">Best of the Mint Set</option>
-          <option value="Other">Other</option>
         </select>
+        <div id="addSetCompositionNote" style="font-size:12px; margin-top:6px; color:var(--text-muted);"></div>
 
         <!-- Resolved July 18 ProjectPlan item: standard-issue annual sets default
              to one set-level record; deluxe/commemorative/personal-assembly sets
@@ -5034,6 +5052,10 @@
              adding a Set feels like adding a coin rather than a thinner
              separate form. Field labels deliberately match Edit Set's
              existing ones so the create and edit forms agree. -->
+        <!-- (Set build, Stage 1) Purchase Date sits on the main view, not
+             only in the Purchase Details drill-down: AY-00760's stayed blank. -->
+        <label for="addSetPurchaseDate">Purchase Date</label>
+        <input type="date" id="addSetPurchaseDate">
         <div class="case form-row" id="addSetPurchaseInfoRow">
           <span class="fr-icon">💵</span>
           <div class="fr-info">
@@ -5102,9 +5124,6 @@
                 <input type="number" step="0.01" id="addSetShippingCost" placeholder="e.g. 12.50">
               </div>
 
-          <label>Purchase Date</label>
-          <input type="date" id="addSetPurchaseDate">
-
           <label>Vendor / Seller</label>
           <input type="text" id="addSetVendor" placeholder="e.g. eBay seller, local shop name">
 
@@ -5170,88 +5189,16 @@
           <select id="addSetChildSubGroup"></select>
         </div>
 
-        <div class="photo-row" style="display:flex; gap:10px;">
-          <div class="photo-box" style="flex:1;">
-            <div class="name">Obverse</div>
-            <img id="addSetChildObvPreview">
-            <div class="photo-btns">
-              <button type="button" id="addSetChildObvCameraBtn">📷</button>
-              <button type="button" id="addSetChildObvLibraryBtn">🖼️</button>
-            </div>
-            <input type="file" id="addSetChildObvCameraInput" accept="image/*" capture="environment">
-            <input type="file" id="addSetChildObvLibraryInput" accept="image/*">
-          </div>
-          <div class="photo-box" style="flex:1;">
-            <div class="name">Reverse</div>
-            <img id="addSetChildRevPreview">
-            <div class="photo-btns">
-              <button type="button" id="addSetChildRevCameraBtn">📷</button>
-              <button type="button" id="addSetChildRevLibraryBtn">🖼️</button>
-            </div>
-            <input type="file" id="addSetChildRevCameraInput" accept="image/*" capture="environment">
-            <input type="file" id="addSetChildRevLibraryInput" accept="image/*">
-          </div>
-        </div>
+        <!-- (Set build, Stage 1) The coins themselves are captured on Add
+             Coin's own form in its "coin of a Set" mode (openSetChildForm):
+             this screen lists what is saved in the draft and opens the form
+             for the next coin, or for one already saved (Edit). -->
+        <div id="addSetChildList"></div>
+        <p class="placeholder-note" id="addSetChildNextNote" style="margin-top:10px;"></p>
 
-        <label for="addSetChildDenom">Denomination</label>
-        <select id="addSetChildDenom"></select>
-        <label for="addSetChildYear">Year</label>
-        <input type="text" id="addSetChildYear" inputmode="numeric" placeholder="e.g. 1999">
-        <label for="addSetChildMint">Mint Mark</label>
-        <select id="addSetChildMint">
-          <option value="">— (Philadelphia) —</option>
-          <option value="D">D</option><option value="S">S</option>
-          <option value="CC">CC</option><option value="O">O</option><option value="W">W</option>
-        </select>
-        <label for="addSetChildVariety">Variety</label>
-        <input type="text" id="addSetChildVariety" placeholder="e.g. Type 2 — optional">
-        <label for="addSetChildGrade">Grade</label>
-        <input type="text" id="addSetChildGrade" placeholder="e.g. MS-67 — optional">
-        <label for="addSetChildDesignation">Designation</label>
-        <input type="text" id="addSetChildDesignation" placeholder="e.g. FB, DCAM — optional">
-
-        <!-- Coin-tier extras, extended IN PLACE on this one-at-a-time card
-             rather than as a new screen. Both collapsed by default — the
-             obverse/reverse pair above stays the primary capture. -->
-        <div class="detail-accordion" id="addSetChildSlabAccordion">
-          <button type="button" class="accordion-header" id="addSetChildSlabHeader" aria-expanded="false">
-            <span>🔲 Holder (slab or flip)</span>
-            <span style="display:flex; align-items:center; gap:8px;">
-              <span style="font-size:11px; color:var(--text-muted);" id="addSetChildSlabCount"></span>
-              <span class="accordion-chevron">›</span>
-            </span>
-          </button>
-          <div class="accordion-body hidden" id="addSetChildSlabBody">
-            <p style="font-size:11px; color:var(--text-muted); margin:0 0 8px;">
-              The holder itself, front and back: a slab (rectangle) or a flip
-              (square — tick Lock to square). On a slab the back usually
-              carries the grading company's cert/serial number.
-            </p>
-            <div class="sg-photo-pair" id="addSetChildSlabPair"></div>
-          </div>
-        </div>
-
-        <div class="detail-accordion" id="addSetChildRefAccordion">
-          <button type="button" class="accordion-header" id="addSetChildRefHeader" aria-expanded="false">
-            <span>🔗 Reference photos</span>
-            <span style="display:flex; align-items:center; gap:8px;">
-              <span style="font-size:11px; color:var(--text-muted);" id="addSetChildRefCount"></span>
-              <span class="accordion-chevron">›</span>
-            </span>
-          </button>
-          <div class="accordion-body hidden" id="addSetChildRefBody">
-            <div class="gallery-capture" id="addSetChildRefGallery"></div>
-          </div>
-        </div>
-
-        <!-- A coin captured as a child of a Set has no COA slot of its own —
-             the certificate belongs to the parent Set. This links through to
-             it read-only (resolved live, nothing copied onto the child). -->
-        <div id="addSetChildCoaLink"></div>
-
-        <button class="save-btn" id="addSetChildSaveBtn">Save this coin &amp; add another</button>
-        <button type="button" class="save-btn" id="addSetChildDoneBtn" style="background:var(--bg-elevated); color:var(--gold-bright); border:1px solid var(--case-border); margin-top:10px;">Done — mark set complete (pending research)</button>
-        <button type="button" class="save-btn" id="addSetChildPauseBtn" style="background:none; color:var(--text-muted); border:none; margin-top:4px;">Pause — leave as Draft, finish later</button>
+        <button class="save-btn" id="addSetChildSaveBtn">Add coin</button>
+        <button type="button" class="save-btn" id="addSetChildDoneBtn" style="background:var(--bg-elevated); color:var(--gold-bright); border:1px solid var(--case-border); margin-top:10px;">Done — ready to finish</button>
+        <button type="button" class="save-btn" id="addSetChildPauseBtn" style="background:none; color:var(--text-muted); border:none; margin-top:4px;">Leave for now — the Set stays a Draft</button>
         <p class="placeholder-note" id="addSetChildNote"></p>
       </section>
 
@@ -8243,6 +8190,7 @@
   // ReadOnlyError gate above still refuses anything that gets past this.
   const READ_ONLY_SAVE_SELECTORS = ["#browseEditSaveBtn", "#browseEditSetSaveBtn", "#saveToDatabaseBtn", "#saveToStagingBtn",
     "#addCoinMatchNoneBtn", "#batchReceiptSaveBtn", "#addSetChildSaveBtn", "#addSetChildDoneBtn", "#addSetChildPauseBtn",
+    "#setChildSaveBtn", "#setChildPauseBtn", "#setChildDoneBtn",
     "#managePhotosSaveLabelsBtn", "#spotReviewConfirmBtn"];
   const READ_ONLY_ENTRY_SELECTORS = ["#browseDetailEditBtn", "#acqAddCoinBtn", "#acqAddSetBtn", "#acqBatchReceiptBtn",
     "#addSetStartBtn", "#editSetLinkCoinBtn", "#spotEditReviewBtn", ".staging-btn"];
@@ -9213,7 +9161,10 @@
       // ("USMint#") plus the naming Ray asked to standardize toward
       // ("ItemNumber"/"Item Number"), so this keeps working whichever the
       // workbook column is actually named after that standardization.
-      itemNumber: String(colVal(row, "USMint#", "ItemNumber", "Item Number"))
+      itemNumber: String(colVal(row, "USMint#", "ItemNumber", "Item Number")),
+      // DB_Coins.SetID: the Set a coin was issued in (33 rows, 29 Nov 2026
+      // copy). Read only by the set build's slot start (setCompositionCoinRow).
+      setId: String(colVal(row, "SetID"))
     };
   }
 
@@ -9370,6 +9321,7 @@
       LIVE_LOOKUP_CATEGORIES = buildLookupCategoryList(got.Lookup_Categories);
       liveLookupCategoriesLoadFailed = !LIVE_LOOKUP_CATEGORIES;
       refreshAddCoinCategoryUI();
+      if (typeof populateAddSetCategoryOptions === "function") populateAddSetCategoryOptions(); // (Set build R6)
     }
     // Lookup_Finishes feeds Add Coin's Finish dropdown ((ar), read only).
     if (got.Lookup_Finishes) {
@@ -9658,6 +9610,7 @@
     }
   }
   function __setLiveDbCoinsForTest(rows) { LIVE_DB_COINS = rows; } // test-only seam
+  function __setLiveDbSetsForTest(rows) { LIVE_DB_SETS = rows; } // test-only seam (mapped DB_Sets rows; set build)
   function __setLiveLookupGradersForTest(rows) { LIVE_LOOKUP_GRADERS = rows; } // test-only seam
   function __setLiveCoinsForTest(rows) { LIVE_COINS = rows; } // test-only seam — stands in for a real fetch landing, for renderStats()/activeCoins() tests
   function __setLiveAlbumsForTest(rows) { LIVE_ALBUMS = rows; } // test-only seam
@@ -14439,12 +14392,17 @@
       // the structured-Year feature) — always either a specific number or
       // the literal string "Various", never blank, for every Add Set entry
       // path (plain or checklist deep-link).
-      setId: step1.checklistSetId || step1.productCode || "",
+      // (Set build Q2) Only a real DB_Sets SetID, never the product code
+      // (a Mint product code is not a SetID; the code stays in productCode).
+      setId: realSetIdOf(step1.checklistSetId) || realSetIdOf(step1.dbSetsMatch && step1.dbSetsMatch.setId) || "",
       year: step1.year || "",
       lineage: step1.checklistLineage || "",
       dbSetsMatch: step1.dbSetsMatch || null,
       expectedChildCount: trackIndividually ? (Number(step1.expectedChildCount) || 0) : 0,
       subGroups: trackIndividually && Array.isArray(step1.subGroups) ? step1.subGroups : [], // [{id, name, expectedCount}]
+      // (Set build Stage 1) The Set's coins from DB_SetComposition as read at
+      // the start (setCompositionCoins); a coin form starts from the next one.
+      composition: trackIndividually && Array.isArray(step1.composition) ? step1.composition : [],
       // Purchase + storage, captured on Step 1's drill-downs. Same field names
       // Edit Set / FAKE_COIN_DETAILS already use, so a promoted Set's row and
       // its edit form line up without translation.
@@ -31977,10 +31935,10 @@
       c.photos = pendingPhotoCount(id);
       discard = () => discardUnsavedPhotoEdits(id);
     } else {
-      id = editingCoinDraftId || "";
+      id = editingCoinDraftId || (setChildCtx ? setChildCtx.childId : "");
       c.fields = addCoinDirtyFieldIds().length;
       c.labels = addCoinStagingLabelCount();
-      c.photos = addCoinUnsavedPhotoCount();
+      c.photos = addCoinUnsavedPhotoCount() + setChildRemovedCount();
       c.receipts = addCoinUnsavedReceipt() ? 1 : 0;
       // (A2, Build 3) A first save whose final draft write failed: the draft
       // in Staging does not hold this form yet, whatever else is pending.
@@ -33584,6 +33542,18 @@
       });
       return;
     }
+    if (entry && entry.stagingStored && entry.setChildFiles) {
+      // (Set build) A photo of a coin saved in a Set's draft: it comes off
+      // the coin at Save coin; its file stays in the Set's Staging folder.
+      showWriteGuard({
+        title: "Remove photo?",
+        bodyHtml: "<p>Remove <strong>" + escapeHtmlText(label) + "</strong> from this coin?</p>" +
+          "<p>It comes off the coin when you tap <b>Save</b>; its file stays in the Set's Staging folder. " +
+          "Until you save, nothing changes.</p>",
+        buttons: [{ label: "Cancel", primary: true }, { label: "Remove", onClick: finish }]
+      });
+      return;
+    }
     if (entry && entry.stagingStored) {
       showWriteGuard({
         title: "Remove photo?",
@@ -33985,75 +33955,6 @@
     hostEl.appendChild(wrap);
     if (rowLayout) applyRowSizerShapes(strip);
     return coa.length;
-  }
-
-  // ==================================================================
-  // ADD SET STEP 2 — coin-tier extras on the per-coin card (slab pair,
-  // reference photos, parent-COA read-through). The child's photos are keyed
-  // by ITS OWN CollectionID, which nextChildCollectionId() holds stable for
-  // as long as this one child-capture form stays open — the same property the
-  // existing obverse/reverse Pause/resume handling already relies on.
-  // ==================================================================
-
-  const ADDSET_CHILD_SLAB_PAIR = ["slab_obverse", "slab_reverse"];
-
-  function addSetChildGalleryTargetId() {
-    return currentSetDraft ? nextChildCollectionId(currentSetDraft) : null;
-  }
-
-  function renderAddSetChildExtras() {
-    const targetId = addSetChildGalleryTargetId();
-    const pair = document.getElementById("addSetChildSlabPair");
-    if (pair) {
-      pair.innerHTML = "";
-      if (targetId) {
-        ADDSET_CHILD_SLAB_PAIR.forEach((typeKey, i) => {
-          pair.appendChild(buildPhotoPairSlot({
-            typeKey, targetId, subGroupId: null,
-            label: i === 0 ? "Front" : "Back",
-            onChange: () => renderAddSetChildExtras()
-          }));
-        });
-      }
-    }
-    // Counts on the collapsed headers.
-    const list = targetId ? galleryFor(targetId) : [];
-    const slabCount = list.filter(e => e.type.indexOf("slab_") === 0).length;
-    const refCount = list.filter(e => e.type === "reference").length;
-    const slabEl = document.getElementById("addSetChildSlabCount");
-    if (slabEl) slabEl.textContent = slabCount ? slabCount + " photo" + (slabCount === 1 ? "" : "s") : "";
-    const refEl = document.getElementById("addSetChildRefCount");
-    if (refEl) refEl.textContent = refCount ? refCount + " photo" + (refCount === 1 ? "" : "s") : "";
-
-    const refGallery = document.getElementById("addSetChildRefGallery");
-    if (refGallery && refGallery._galleryRender) refGallery._galleryRender();
-
-    renderParentCoaReadThrough(
-      document.getElementById("addSetChildCoaLink"),
-      currentSetDraft ? currentSetDraft.collectionID : null,
-      currentSetDraft ? currentSetDraft.setName : ""
-    );
-  }
-
-  function initAddSetChildExtras() {
-    const wireAcc = (headerId, bodyId) => {
-      const h = document.getElementById(headerId), b = document.getElementById(bodyId);
-      if (!h || !b) return;
-      h.addEventListener("click", () => {
-        const open = b.classList.toggle("hidden") === false;
-        h.setAttribute("aria-expanded", String(open));
-        if (open) renderAddSetChildExtras();
-      });
-    };
-    wireAcc("addSetChildSlabHeader", "addSetChildSlabBody");
-    wireAcc("addSetChildRefHeader", "addSetChildRefBody");
-    // Reference photos only — a single allowed type, so the type picker is
-    // skipped and the camera/library buttons act directly.
-    initGalleryCapture("addSetChildRefGallery", addSetChildGalleryTargetId, "coin", {
-      types: ["reference"],
-      title: "Reference photos",
-      description: "Professional images of this coin or its type — PCGS TrueView, auction listings and similar."
-    });
   }
 
   // ==================================================================
@@ -37629,6 +37530,7 @@
       }
       document.getElementById("saveNotConfidentMsg").textContent = msg;
     }
+    setChildConfidenceText(hasEnoughToEvaluate, confident); // (Set build) a coin of a Set has no Save to Database
     // One-tap Finish from the catalog: only while the catalog resolved, the
     // form's Finish is blank, and the catalog's Finish is a dropdown option.
     if (useFinishBtn) {
@@ -38342,6 +38244,10 @@
   // reset always happens first, and a deep-link's own prefill still lands on
   // top of it exactly as before.
   function resetAddCoinForm() {
+    // (Set build, Stage 1) A reset always leaves the "coin of a Set" mode;
+    // openSetChildForm sets it again right after its navigate("addcoin").
+    setChildCtx = null;
+    applySetChildModeUI(false);
     addCoinPendingFirstWrite = null; // (A2, Build 3) a new coin starts with no half-known first write
     addCoinTouchedFields.clear();
     clearAddCoinBaseline();
@@ -39686,6 +39592,15 @@
 
     document.getElementById("saveToDatabaseBtn").addEventListener("click", () => saveAddCoinForm("database"));
     document.getElementById("saveToStagingBtn").addEventListener("click", () => saveAddCoinForm("staging"));
+    // (Set build, Stage 1) The "coin of a Set" mode's own buttons; the
+    // sections that belong to the parent Set are hidden in that mode.
+    document.getElementById("setChildSaveBtn").addEventListener("click", () => saveSetChildCoin());
+    document.getElementById("setChildPauseBtn").addEventListener("click", () => pauseSetChildCoin());
+    document.getElementById("setChildDoneBtn").addEventListener("click", () => doneFromSetChildForm());
+    ["addCoinPurchaseHeader", "addCoinStorageHeader"].forEach(id => {
+      const acc = document.getElementById(id) && document.getElementById(id).closest(".detail-accordion");
+      if (acc) acc.classList.add("set-child-hide");
+    });
 
     initYearPicker();
   }
@@ -40267,9 +40182,16 @@
   // those separately show draft.year next to a bare type name). A
   // "Various"/unset year has nothing sensible to prefix, so it's left as
   // just the Name in that case.
+  // (Set build, Stage 1) The year goes in front only when the name does not
+  // already hold that year as a word of its own: a DB_Sets Description can
+  // carry it in the middle ("Morgan and Peace Dollar 2026 Diamond Field
+  // Two-Coin Set"), which dbSetTypeName() does not strip, and the stored
+  // name read "2026 Morgan and Peace Dollar 2026 …" (AY-00760).
   function composeSetName(name, year) {
     const trimmed = (name || "").trim();
-    return (typeof year === "number") ? (year + " " + trimmed).trim() : trimmed;
+    if (typeof year !== "number") return trimmed;
+    if (new RegExp("(^|[^0-9])" + year + "([^0-9]|$)").test(trimmed)) return trimmed;
+    return (year + " " + trimmed).trim();
   }
 
   // Inverse of composeSetName — recovers the year-less type name from an
@@ -40391,7 +40313,7 @@
   }
 
   let currentSetDraft = null;                 // the draft being captured/resumed
-  const addSetPhotoFiles = { whole: null, receipt: null, childObv: null, childRev: null };
+  const addSetPhotoFiles = { whole: null, receipt: null };
   // "Not scanned, paper in binder" picked on Add Set's receipt slot (receipts and
   // photos alignment, Build 1). Saved into the Set draft as receiptBinder
   // (Save / Pause); a Binder Receipts row is written at promotion. No leave
@@ -40527,13 +40449,213 @@
       options.map(name => `<option value="${name.replace(/"/g, "&quot;")}"></option>`).join("");
   }
 
+  // ==================================================================
+  // SET BUILD, STAGE 1 (backlog (cf)): Step 1's catalog links
+  // ==================================================================
+  // docs/SET_BUILD_PLAN_2026-11.md. Reads only: Lookup_Categories (already
+  // loaded at launch), DB_Sets / DB_Coins (live nav data) and, on demand,
+  // DB_SetComposition. Nothing here writes the workbook.
+
+  // (R6) Add Set's Category list: Lookup_Categories column A where AppliesTo
+  // includes "Set" or is blank, in sheet order. Until that sheet is read (or
+  // in demo data) the list the form used to hard-code, without "Other".
+  const ADD_SET_CATEGORY_FALLBACK = ["Mint Set", "Proof Set", "Silver Proof Set", "Commemorative", "Silver Eagle",
+    "Reverse Proof Set", "Prestige Set", "Legacy Collection", "Assembled Set", "Best of the Mint Set"];
+  function addSetCategoryList() {
+    const rows = liveNavOptionalRows && liveNavOptionalRows.Lookup_Categories;
+    if (!Array.isArray(rows) || !rows.length) return ADD_SET_CATEGORY_FALLBACK.slice();
+    const out = [];
+    rows.forEach(row => {
+      if (!row) return;
+      const keys = Object.keys(row);
+      if (!keys.length) return;
+      const name = String(row[keys[0]] == null ? "" : row[keys[0]]).trim();
+      if (!name || name.startsWith("═") || out.includes(name)) return;
+      const appliesKey = keys.find(k => k.trim().toLowerCase() === "appliesto");
+      const applies = appliesKey ? String(row[appliesKey] == null ? "" : row[appliesKey]).trim() : "";
+      if (applies && !applies.split(",").map(x => x.trim().toLowerCase()).includes("set")) return;
+      out.push(name);
+    });
+    return out.length ? out : ADD_SET_CATEGORY_FALLBACK.slice();
+  }
+  function populateAddSetCategoryOptions() {
+    const sel = document.getElementById("addSetCategory");
+    if (!sel) return;
+    const keep = sel.value;
+    sel.innerHTML = '<option value="">— select (optional) —</option>';
+    addSetCategoryList().forEach(name => sel.appendChild(new Option(name, name)));
+    // A value the list lacks (an older draft's "Other", say) stays shown.
+    if (keep) setSelectValuePreservingUnknown(sel, keep);
+  }
+
+  // (Q2) A SetID is written only when it is exactly a DB_Sets row's SetID
+  // ("S-2015-CM-01"); a product code ("26XS") never counts as one.
+  const REAL_SET_ID_RE = /^S-\d{4}-[A-Z0-9]{1,4}-\d{2,3}$/;
+  function realSetIdOf(id) {
+    const v = String(id == null ? "" : id).trim();
+    return REAL_SET_ID_RE.test(v) ? v : "";
+  }
+
+  // The DB_Sets row Step 1 points at right now: a checklist deep-link's
+  // SetID, else the product code's match, else exactly one row with this
+  // Name + Year (the same structural match the Category fill uses).
+  function addSetMatchedDbSet() {
+    const sets = activeDbSets() || [];
+    const ctx = setChecklistContext;
+    if (ctx && ctx.setId) {
+      const r = sets.find(s => s.setId === ctx.setId);
+      if (r) return r;
+    }
+    const code = document.getElementById("addSetProductCode").value.trim();
+    const byCode = matchDbSetsByProductCode(code);
+    if (byCode) return byCode;
+    const typedName = document.getElementById("addSetName").value.trim().toLowerCase();
+    const yearValue = readAddSetYear();
+    if (!typedName || typeof yearValue !== "number") return null;
+    const hits = sets.filter(s => s.year === yearValue && dbSetTypeName(s).toLowerCase() === typedName);
+    return hits.length === 1 ? hits[0] : null;
+  }
+
+  // ---- DB_SetComposition (read on demand, never written) --------------
+  // Columns (29 Nov 2026 copy): SetID, SlotPosition, Denomination, CoinType,
+  // MintMark, Qty, Notes, Status, and (R1, being added by Copilot) CoinID.
+  // Read the first time Add Set needs it, by header name (any position);
+  // a failed read is not kept, so the next need tries again; no rows = the
+  // normal Add Coin lookup, never a block.
+  let LIVE_SET_COMPOSITION = null;     // Map SetID -> [row, ...] once read
+  let setCompositionFetchPromise = null;
+  function __setSetCompositionForTest(rows) { // test-only seam: [{SetID, SlotPosition, ...}] or null
+    LIVE_SET_COMPOSITION = rows ? indexSetComposition(rows) : null;
+    setCompositionFetchPromise = null;
+  }
+  function indexSetComposition(rows) {
+    const map = new Map();
+    (rows || []).forEach(r => {
+      const id = String(colVal(r, "SetID")).trim();
+      if (!id) return;
+      if (!map.has(id)) map.set(id, []);
+      map.get(id).push(r);
+    });
+    return map;
+  }
+  async function ensureSetCompositionFetch() {
+    if (LIVE_SET_COMPOSITION) return LIVE_SET_COMPOSITION;
+    if (setCompositionFetchPromise) return setCompositionFetchPromise;
+    setCompositionFetchPromise = (async () => {
+      try {
+        const detail = await graph().readUsedRangeDetail(writePaths().workbook, "DB_SetComposition");
+        const values = (detail && detail.values) || [];
+        if (!values.length) return null;
+        LIVE_SET_COMPOSITION = indexSetComposition(rowsFromSheetValues(values));
+        return LIVE_SET_COMPOSITION;
+      } catch (e) {
+        console.warn("DB_SetComposition unavailable:", e);
+        return null;
+      } finally {
+        setCompositionFetchPromise = null;
+      }
+    })();
+    return setCompositionFetchPromise;
+  }
+  // A slot's Denomination / MintMark only when Add Coin's own lists offer it
+  // (R3): "Medal", "N/A", a bare number or a blank starts blank for Ray.
+  function addCoinSelectOffers(selectId, value) {
+    const el = document.getElementById(selectId);
+    const v = String(value == null ? "" : value).trim();
+    return !!(el && v && [...el.options].some(o => o.value === v));
+  }
+  // The coins of a Set, one per coin (R2: a Qty 2 slot is two coins sharing
+  // the slot's CoinID), in SlotPosition order. [] when the Set has no rows.
+  function setCompositionCoins(setId, map) {
+    const rows = (map || LIVE_SET_COMPOSITION || new Map()).get(String(setId || "").trim()) || [];
+    const sorted = rows.slice().sort((a, b) => (Number(colVal(a, "SlotPosition")) || 0) - (Number(colVal(b, "SlotPosition")) || 0));
+    const out = [];
+    sorted.forEach(r => {
+      const qtyRaw = Number(colVal(r, "Qty"));
+      const qty = Number.isInteger(qtyRaw) && qtyRaw > 0 ? qtyRaw : 1;
+      const notes = String(colVal(r, "Notes"));
+      const notesId = (/CoinID\s+(C-[^\s;,]+)/.exec(notes) || [])[1] || "";
+      for (let u = 1; u <= qty; u++) {
+        out.push({
+          slot: Number(colVal(r, "SlotPosition")) || out.length + 1, unit: u, qty,
+          denom: String(colVal(r, "Denomination")).trim(),
+          mint: String(colVal(r, "MintMark")).trim(),
+          coinType: String(colVal(r, "CoinType")).trim(),
+          coinId: String(colVal(r, "CoinID")).trim(),
+          notesCoinId: notesId
+        });
+      }
+    });
+    return out;
+  }
+  // One line for a coin of the Set: "2. $1 Peace Dollar P".
+  function setCompositionCoinText(c, i) {
+    return (i + 1) + ". " + [c.denom, c.coinType, c.mint].filter(Boolean).join(" ") + (c.qty > 1 ? " (" + c.unit + " of " + c.qty + ")" : "");
+  }
+  // (R1) The DB_Coins row a coin of the Set starts from, or null (then Add
+  // Coin's matcher speaks for itself): the slot's own CoinID column first;
+  // else exactly one DB_Coins row tagged with this SetID and the slot's
+  // Denomination, MintMark and Description; else a "CoinID C-…" in the
+  // slot's Notes whose DB_Coins row agrees on Denomination and MintMark.
+  // A CoinID DB_Coins does not hold is never used.
+  function setCompositionCoinRow(setId, c) {
+    if (!c) return null;
+    const coins = activeDbCoins() || [];
+    const byId = id => (id ? coins.find(r => r && r.coinId === id) : null) || null;
+    const direct = byId(c.coinId);
+    if (direct) return direct;
+    const sid = String(setId || "").trim();
+    const same = (a, b) => String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase();
+    const tagged = coins.filter(r => r && same(r.setId, sid) && same(r.denom, c.denom) && same(r.mint, c.mint) && same(r.description, c.coinType));
+    if (tagged.length === 1) return tagged[0];
+    const noted = byId(c.notesCoinId);
+    if (noted && same(noted.denom, c.denom) && same(noted.mint, c.mint)) return noted;
+    return null;
+  }
+
+  // The coins stored on the draft at the start: what Step 1 shows for the
+  // SetID it points at now (refreshAddSetComposition has read it).
+  function addSetStartComposition() {
+    const row = addSetMatchedDbSet();
+    const setId = realSetIdOf(row && row.setId);
+    return setId && addSetCompositionShown.setId === setId ? addSetCompositionShown.coins.slice() : [];
+  }
+  // Step 1: the Set's coins from the catalog, and Expected count from them
+  // (until Ray types his own count).
+  let addSetExpectedTouched = false;
+  let addSetCompositionShown = { setId: "", coins: [] };
+  async function refreshAddSetComposition() {
+    const note = document.getElementById("addSetCompositionNote");
+    const row = addSetMatchedDbSet();
+    const setId = realSetIdOf(row && row.setId);
+    if (!setId) { addSetCompositionShown = { setId: "", coins: [] }; if (note) note.textContent = ""; return; }
+    const map = await ensureSetCompositionFetch();
+    const again = addSetMatchedDbSet();
+    if (realSetIdOf(again && again.setId) !== setId) return; // the form moved on meanwhile
+    const coins = setCompositionCoins(setId, map);
+    addSetCompositionShown = { setId, coins };
+    if (!note) return;
+    if (!coins.length) {
+      note.textContent = map ? "No coin list for " + setId + " in the catalog: each coin is looked up as on Add Coin."
+        : "Couldn't read the catalog's coin list (DB_SetComposition): each coin is looked up as on Add Coin.";
+      return;
+    }
+    note.textContent = "Coins in " + setId + " (from the catalog): " + coins.map(setCompositionCoinText).join(" · ");
+    const countEl = document.getElementById("addSetExpectedCount");
+    if (countEl && !addSetExpectedTouched && !countEl.disabled) countEl.value = coins.length;
+  }
+
   function initAddSet() {
     // Populate the child denomination dropdown from the same coded list Add Coin uses.
-    const denomSel = document.getElementById("addSetChildDenom");
-    denomSel.innerHTML = `<option value="">— select —</option>` +
-      Object.keys(DENOM_LABELS).map(code => `<option value="${code}">${code} — ${DENOM_LABELS[code]}</option>`).join("");
 
     populateAddSetNameOptions();
+    populateAddSetCategoryOptions(); // (Set build R6)
+    // (Set build Stage 1) The catalog's coin list follows the Set Step 1
+    // points at; Expected count follows it until Ray types his own.
+    ["addSetName", "addSetProductCode", "addSetYear"].forEach(id =>
+      document.getElementById(id).addEventListener("input", () => { refreshAddSetComposition(); }));
+    document.getElementById("addSetYearVarious").addEventListener("change", () => { refreshAddSetComposition(); });
+    document.getElementById("addSetExpectedCount").addEventListener("input", (e) => { if (e.isTrusted) addSetExpectedTouched = true; });
 
     // The legacy standalone "whole-set photo" slot is gone — that role is now
     // the package/OGP pair plus (for a flat Set) the implicit-default
@@ -40542,8 +40664,6 @@
     // obverse/reverse, which are flip-card sources.
     wireAddSetPhotoSlot("receipt", "addSetReceiptPreview", "addSetReceiptCameraBtn", "addSetReceiptLibraryBtn", "addSetReceiptCameraInput", "addSetReceiptLibraryInput", true);
     document.getElementById("addSetReceiptBinderBtn").addEventListener("click", pickAddSetBinderReceipt);
-    wireAddSetPhotoSlot("childObv", "addSetChildObvPreview", "addSetChildObvCameraBtn", "addSetChildObvLibraryBtn", "addSetChildObvCameraInput", "addSetChildObvLibraryInput", false, "square");
-    wireAddSetPhotoSlot("childRev", "addSetChildRevPreview", "addSetChildRevCameraBtn", "addSetChildRevLibraryBtn", "addSetChildRevCameraInput", "addSetChildRevLibraryInput", false, "square");
 
     // Set-documents accordion: collapsed by default, toggles like the Browse
     // detail accordions. Its body holds renderAddSetDocs()'s pairs + the
@@ -40644,52 +40764,12 @@
     document.getElementById("addSetPurchaseDoneBtn").addEventListener("click", showAddSetStep1Main);
     document.getElementById("addSetStorageDoneBtn").addEventListener("click", showAddSetStep1Main);
     document.getElementById("addSetStartBtn").addEventListener("click", startSetCapture);
-    document.getElementById("addSetChildSaveBtn").addEventListener("click", saveCurrentChild);
-    document.getElementById("addSetChildDoneBtn").addEventListener("click", markCurrentSetComplete);
+    // (Set build, Stage 1) The hub's buttons: open the coin form, Done, leave.
+    document.getElementById("addSetChildSaveBtn").addEventListener("click", () => openNextSetChild());
+    document.getElementById("addSetChildDoneBtn").addEventListener("click", () => markCurrentSetComplete());
     document.getElementById("addSetAdjustCountBtn").addEventListener("click", adjustExpectedCount);
-    // Bug 1 fix: Pause now persists whatever's currently typed into the form
-    // (not yet formally saved as a child) onto the draft before navigating
-    // away, so resume restores it instead of showing a blank form.
-    // Bug 3 fix: any captured-but-not-yet-saved photo is uploaded to this
-    // draft's real Staging folder RIGHT HERE (not deferred to Save) —
-    // childId + "_obverse.jpg"/"_reverse.jpg", the exact same filenames
-    // saveCurrentChild() itself uses, since nextChildCollectionId() is
-    // stable for as long as this specific child-capture form stays open
-    // (it only advances once a real save happens). Only the resulting
-    // filename REFERENCE is kept in partialChild — never the photo bytes
-    // themselves — so JSON size stays small and resume just re-fetches from
-    // OneDrive (see restorePartialChildPhotos below) instead of requiring
-    // Ray to re-take a photo that's already sitting in Staging.
-    document.getElementById("addSetChildPauseBtn").addEventListener("click", async () => {
-      let pausePhotoError = "";
-      if (currentSetDraft) {
-        const values = readChildFormValues();
-        const childId = nextChildCollectionId(currentSetDraft);
-        // A prior Pause may already have a reference on file — if resume's
-        // async photo-refetch (restorePartialChildPhotos) hasn't landed yet
-        // when this second Pause fires, addSetPhotoFiles would look empty
-        // even though the photo genuinely exists in Staging; falling back to
-        // the existing reference (rather than uploading "") avoids silently
-        // discarding an already-uploaded photo in that race.
-        const priorPhotos = (currentSetDraft.partialChild && currentSetDraft.partialChild.photos) || {};
-        let obvName = "", revName = "";
-        try {
-          obvName = await uploadDraftPhoto(currentSetDraft.collectionID, "childObv", childId + "_obverse.jpg");
-          revName = await uploadDraftPhoto(currentSetDraft.collectionID, "childRev", childId + "_reverse.jpg");
-        } catch (e) {
-          // Best-effort — text fields still persist even if a photo upload
-          // fails. (Build 3 TEST round) But never silently: say so.
-          pausePhotoError = saveFailureReason(e);
-        }
-        if (!obvName && priorPhotos.obverse) obvName = priorPhotos.obverse;
-        if (!revName && priorPhotos.reverse) revName = priorPhotos.reverse;
-        const isEmpty = childFormValuesAreEmpty(values) && !obvName && !revName;
-        currentSetDraft.partialChild = isEmpty ? null : Object.assign({}, values, { photos: { obverse: obvName, reverse: revName } });
-        try { await writeSetDraft(currentSetDraft); } catch (e) { /* best-effort — still let them navigate away */ }
-      }
-      showToast(pausePhotoError
-        ? "Left as Draft, but this coin's photo did NOT upload (" + pausePhotoError + "). Take it again when you resume, from In Progress Sets."
-        : "Left as Draft — resume any time from In Progress Sets.");
+    document.getElementById("addSetChildPauseBtn").addEventListener("click", () => {
+      showToast("Left as Draft — resume any time from In Progress Sets.");
       navigate("inprogresssets");
     });
   }
@@ -40856,7 +40936,11 @@
     ["addSetName", "addSetProductCode", "addSetExpectedCount", "addSetYear"].forEach(id => document.getElementById(id).value = "");
     document.getElementById("addSetYearVarious").checked = false;
     document.getElementById("addSetYear").disabled = false;
+    populateAddSetCategoryOptions(); // (Set build R6) the list may have arrived since
     document.getElementById("addSetCategory").value = "";
+    addSetExpectedTouched = false;
+    addSetCompositionShown = { setId: "", coins: [] };
+    document.getElementById("addSetCompositionNote").textContent = "";
     addSetCategoryTouched = false;
     addSetTrackIndividuallyTouched = false;
     addSetNameTouched = false;
@@ -40924,7 +41008,8 @@
       document.getElementById("addSetYear").value = draft.year || "";
     }
     document.getElementById("addSetProductCode").value = draft.productCode || "";
-    document.getElementById("addSetCategory").value = draft.category || "";
+    // (Set build R6) A Category the list lacks (an older draft's "Other") stays shown.
+    setSelectValuePreservingUnknown(document.getElementById("addSetCategory"), draft.category || "");
     addSetCategoryTouched = true; // a real known value — never auto-derive over it
 
     // Purchase + storage (absent on drafts created before these fields existed —
@@ -40943,6 +41028,8 @@
     addSetTrackIndividuallyTouched = true;
     updateAddSetTrackIndividuallyVisibility();
     document.getElementById("addSetExpectedCount").value = draft.expectedChildCount || "";
+    addSetExpectedTouched = true; // the draft's own count, never replaced from the catalog
+    refreshAddSetComposition();
     // Pass each sub-group's STORED id through, so a resumed draft's rows keep
     // pointing at their own already-captured photos (a fresh id would orphan them).
     (draft.subGroups || []).forEach(sg => addSubGroupRow(sg.name, sg.expectedCount, sg.id));
@@ -41020,6 +41107,7 @@
       document.getElementById("addSetCategory").value = categoryFromLineage(setChecklistContext.lineage);
       applyAddSetTrackIndividuallyDefault();
     }
+    refreshAddSetComposition(); // (Set build Stage 1)
   }
 
   function clearAddSetContext() {
@@ -41161,6 +41249,11 @@
         resumingDraft.setName = setName;
         resumingDraft.productCode = productCode;
         resumingDraft.category = category;
+        // (Set build Q2 / Stage 1) The catalog link follows Step 1 as saved now.
+        const matched = addSetMatchedDbSet();
+        resumingDraft.dbSetsMatch = matched || null;
+        resumingDraft.setId = realSetIdOf(setChecklistContext && setChecklistContext.setId) || realSetIdOf(matched && matched.setId) || "";
+        if (resumingDraft.trackIndividually) resumingDraft.composition = addSetStartComposition();
         resumingDraft.year = yearValue;
         resumingDraft.wholeSetPhoto = wholeName;
         resumingDraft.receiptPhoto = receiptName;
@@ -41189,7 +41282,8 @@
       const ctx = setChecklistContext; // present only on a checklist deep-link
       const draft = buildSetDraft(collectionId, {
         setName, productCode, category, trackIndividually,
-        dbSetsMatch: matchDbSetsByProductCode(productCode),
+        dbSetsMatch: addSetMatchedDbSet(),
+        composition: addSetStartComposition(),
         expectedChildCount: expected, subGroups,
         wholeSetPhoto: "", receiptPhoto: "",
         receiptBinder: !addSetPhotoFiles.receipt && addSetReceiptBinder,
@@ -41298,18 +41392,13 @@
     if (hasSubGroups) {
       pickerRow.style.display = "block";
       const sel = document.getElementById("addSetChildSubGroup");
-      sel.innerHTML = draft.subGroups.map(sg => `<option value="${sg.name}">${sg.name}</option>`).join("");
-      // A restored partial's explicit sub-group choice wins over the computed
-      // default, since it reflects what the user actually had selected.
+      sel.innerHTML = draft.subGroups.map(sg => `<option value="${escapeHtmlText(sg.name)}">${escapeHtmlText(sg.name)}</option>`).join("");
+      // A paused coin's own sub-group wins over the computed default.
       if (draft.partialChild && draft.partialChild.subGroup) sel.value = draft.partialChild.subGroup;
       else if (sub) sel.value = sub.name;
 
       if (allSubGroupsFull(draft)) {
-        // Every sub-group has hit its own count — there's no sensible "next
-        // group" to show a fill-in-the-blank count for, so this reads the
-        // same as the flat-set overflow case rather than a nonsensical
-        // "Denver group: coin 3 of 2."
-        progressEl.textContent = "You've captured " + captured + " coin" + (captured === 1 ? "" : "s") + " — add another, or mark this set complete?";
+        progressEl.textContent = "You've captured " + captured + " coin" + (captured === 1 ? "" : "s") + " — add another, or tap Done?";
         adjustLabel.textContent = "";
         adjustInput.value = draft.subGroups.reduce((s, g) => s + g.expectedCount, 0);
       } else {
@@ -41322,176 +41411,574 @@
       pickerRow.style.display = "none";
       const total = draft.expectedChildCount || 0;
       if (total > 0 && captured >= total) {
-        progressEl.textContent = "You've captured " + captured + " coin" + (captured === 1 ? "" : "s") + " — add another, or mark this set complete?";
+        progressEl.textContent = "You've captured " + captured + " coin" + (captured === 1 ? "" : "s") + " — add another, or tap Done?";
       } else {
         progressEl.textContent = "Coin " + (captured + 1) + " of " + (total || "?");
       }
       adjustLabel.textContent = "";
       adjustInput.value = total;
     }
+    renderSetChildList(draft);
+  }
 
-    // Bug 1 fix: a Pause left in-progress (never formally saved) field
-    // values on the draft — restore them instead of starting blank. Once
-    // shown, they're cleared from the draft (a fresh Pause will re-save
-    // whatever's in the form at that later point).
-    if (draft.partialChild) {
-      restoreChildFormValues(draft.partialChild);
-      const restoredPhotos = draft.partialChild.photos; // captured before partialChild is nulled below
-      draft.partialChild = null;
-      writeSetDraft(draft).catch(() => {}); // best-effort; form already shows the restored values regardless
-      restorePartialChildPhotos(draft.collectionID, restoredPhotos).catch(() => {}); // Bug 3 fix — fire-and-forget, best-effort
-      renderAddSetChildExtras(); // point slab/reference/COA at this child + parent
+  // ==================================================================
+  // SET BUILD, STAGE 1: a coin of a Set on Add Coin's own form (plan Q4)
+  // ==================================================================
+  // The Set's Step 2 screen (renderChildStep) lists the coins saved in the
+  // draft; "Add coin" / Edit open ADD COIN's form in its "coin of a Set"
+  // mode: the same fields, matcher and photo section (the circle crop keeps
+  // the capture as {childId}_obverse_original.jpg beside the crop). What the
+  // mode changes:
+  //   - Purchase Details, the receipt, Storage and Assign to Album are hidden
+  //     (cost is the parent's only, Ray's decision 4; storage comes from the
+  //     parent at Finish set);
+  //   - Save to Staging / Save to Database give way to Save coin (the coin
+  //     goes into set.json `children`, its photos into Staging/{parent}/,
+  //     never over a file: uploadSetDraftFile), Pause (set.json
+  //     `partialChild`) and Done;
+  //   - nothing is written to the workbook (Finish set, Stage 2, does that).
+  // A new coin starts from the Set's DB_SetComposition coin (plan R1-R3),
+  // else from the Set's Year and Add Coin's normal lookup.
+  let setChildCtx = null; // { parentId, childId, editIndex, coinIndex, subGroup, setName, setId, slot, loadedEntries }
+
+  // A child's photos as the coin-draft list [{ type, filename, caption }],
+  // whatever shape it was saved in (before the set build: { obverse, reverse }).
+  function setChildPhotoList(child) {
+    const p = child && child.photos;
+    if (Array.isArray(p)) return p.filter(x => x && (typeof x === "string" || x.filename));
+    const out = [];
+    if (p && p.obverse) out.push({ type: "obverse", filename: p.obverse, caption: "" });
+    if (p && p.reverse) out.push({ type: "reverse", filename: p.reverse, caption: "" });
+    return out;
+  }
+  function setChildIdentityText(c) {
+    const ym = [c.year, c.mint].filter(Boolean).join("-");
+    return [ym, c.denom, c.description, c.variety, c.finish, c.grade].filter(Boolean).join(" · ") || "(no details)";
+  }
+  // The Set's coins for this draft: the catalog's list read again when it
+  // has the same number of coins (a CoinID Copilot filled in since the start
+  // is used), else the list stored at the start.
+  async function setDraftCompositionCoins(draft) {
+    const stored = Array.isArray(draft.composition) ? draft.composition : [];
+    const setId = realSetIdOf(draft.setId);
+    if (!setId) return stored;
+    const map = await ensureSetCompositionFetch();
+    const live = map ? setCompositionCoins(setId, map) : [];
+    return live.length && (!stored.length || live.length === stored.length) ? live : stored;
+  }
+
+  function renderSetChildList(draft) {
+    const host = document.getElementById("addSetChildList");
+    const nextNote = document.getElementById("addSetChildNextNote");
+    const addBtn = document.getElementById("addSetChildSaveBtn");
+    if (!host) return;
+    host.innerHTML = "";
+    const children = draft.children || [];
+    if (children.length) {
+      const label = document.createElement("div");
+      label.className = "section-label";
+      label.textContent = "Coins saved in this Set (" + children.length + ")";
+      host.appendChild(label);
+    }
+    children.forEach((c, i) => {
+      const row = document.createElement("div");
+      row.className = "case album-card set-child-saved";
+      row.style.cssText = "margin-top:8px;";
+      const photos = setChildPhotoList(c).filter(p => typeof p === "string" || p.caption !== "original").length;
+      const last = i === children.length - 1;
+      row.innerHTML =
+        '<div class="album-card-icon">🪙</div>' +
+        '<div class="album-card-info">' +
+          '<div class="album-card-name">' + escapeHtmlText(c.collectionID) + (c.subGroup ? " · " + escapeHtmlText(c.subGroup) : "") + '</div>' +
+          '<div class="roll-card-meta">' + escapeHtmlText(setChildIdentityText(c)) + '</div>' +
+          '<div class="roll-card-meta">' + escapeHtmlText((c.coinId ? "CoinID " + c.coinId : "No CoinID yet") + " · " + photos + " photo" + (photos === 1 ? "" : "s")) + '</div>' +
+        '</div>' +
+        '<button type="button" class="set-child-edit" data-i="' + i + '">Edit</button>' +
+        (last ? '<button type="button" class="set-child-remove" data-i="' + i + '" aria-label="Remove ' + escapeHtmlText(c.collectionID) + '">✕</button>' : "");
+      row.querySelector(".set-child-edit").addEventListener("click", () => openSetChildForm(currentSetDraft, { editIndex: i }));
+      const rm = row.querySelector(".set-child-remove");
+      if (rm) rm.addEventListener("click", () => confirmRemoveLastSetChild(c.collectionID));
+      host.appendChild(row);
+    });
+    const nextId = nextChildCollectionId(draft);
+    const paused = draft.partialChild && (!draft.partialChild.collectionID || draft.partialChild.collectionID === nextId);
+    if (addBtn) addBtn.textContent = paused ? "Continue coin " + nextId + " (paused)" : "Add coin " + nextId;
+    if (nextNote) {
+      const coin = (draft.composition || [])[children.length];
+      nextNote.textContent = paused ? "Coin " + nextId + " was paused: its details and photos are kept in the draft."
+        : coin ? "Next from the catalog: " + setCompositionCoinText(coin, children.length) : "";
+    }
+  }
+
+  function openNextSetChild() {
+    if (!currentSetDraft) return Promise.resolve(false);
+    return openSetChildForm(currentSetDraft, {});
+  }
+
+  // Opens Add Coin's form for the next coin (opts.editIndex absent) or a
+  // saved one (opts.editIndex). A paused coin of the next id comes back with
+  // its details and photos.
+  async function openSetChildForm(draft, opts) {
+    opts = opts || {};
+    if (!draft) return false;
+    const editIndex = Number.isInteger(opts.editIndex) ? opts.editIndex : null;
+    const existing = editIndex != null ? (draft.children || [])[editIndex] : null;
+    if (editIndex != null && !existing) { showToast("That coin is no longer in the Set's draft."); return false; }
+    const childId = existing ? existing.collectionID : nextChildCollectionId(draft);
+    const partial = (editIndex == null && draft.partialChild &&
+      (!draft.partialChild.collectionID || draft.partialChild.collectionID === childId)) ? draft.partialChild : null;
+    const subSel = document.getElementById("addSetChildSubGroup");
+    const subGroup = existing ? (existing.subGroup || "") : (partial && partial.subGroup) ||
+      ((draft.subGroups && draft.subGroups.length && subSel) ? subSel.value : "");
+    const coinIndex = editIndex != null ? editIndex : (draft.children || []).length;
+    const coins = (editIndex == null && !partial) ? await setDraftCompositionCoins(draft) : [];
+    if (!navigate("addcoin")) return false; // resets the form (and any earlier mode)
+    setChildCtx = { parentId: draft.collectionID, childId, editIndex, coinIndex, subGroup,
+      setName: draft.setName || "", setId: realSetIdOf(draft.setId), slot: coins[coinIndex] || null, loadedEntries: [] };
+    applySetChildModeUI(true);
+    const record = existing || partial;
+    if (record) {
+      applyCoinDraftToForm(record);
+      updateSaveConfidenceUI();
+      await loadSetChildPhotos(draft.collectionID, record);
     } else {
-      clearChildForm(); // itself re-renders the extras
+      prefillSetChildForm(draft, setChildCtx.slot);
     }
+    setNavBack(() => leaveSetChildForm());
+    return true;
   }
 
-  // Structured-Year pre-fill: a new child form starts with Year pre-filled
-  // from the draft's own Step 1 Year, whenever that's a specific number.
-  // "Various" (or a blank/missing year on a pre-feature legacy draft) leaves
-  // it blank, same as before this feature existed — no pre-fill attempted.
-  // Applies identically regardless of sub-groups (they split by mint mark,
-  // not year) since this doesn't branch on subGroups at all. Still just a
-  // normal editable value afterward — Ray can freely overwrite it per coin.
-  function prefillChildYear(draft) {
-    const y = draft && draft.year;
-    return (y && y !== "Various") ? String(y) : "";
+  // A new coin's start (R1-R3): the slot's CoinID row when one is known
+  // (setCompositionCoinRow), else its Denomination, MintMark and CoinType as
+  // the Description, with the Set's Year; then the matcher as for any coin.
+  // A value Add Coin's lists don't offer starts blank.
+  function prefillSetChildForm(draft, coin) {
+    const row = coin ? setCompositionCoinRow(draft.setId, coin) : null;
+    const denomSel = document.getElementById("denomination");
+    if (row) {
+      if (addCoinSelectOffers("denomination", row.denom)) denomSel.value = row.denom;
+      applyIdentifierDbCoinsMatch(row);
+    } else {
+      if (coin && addCoinSelectOffers("denomination", coin.denom)) denomSel.value = coin.denom;
+      if (typeof draft.year === "number" || /^\d{4}$/.test(String(draft.year || ""))) document.getElementById("year").value = String(draft.year);
+      if (coin && addCoinSelectOffers("mintMark", coin.mint)) document.getElementById("mintMark").value = coin.mint;
+      if (coin && coin.coinType) { document.getElementById("description").value = coin.coinType; descriptionAutoFilled = false; }
+      refreshVarietyOptions();
+      checkDbCoinsMatch();
+    }
+    updateSaveConfidenceUI();
   }
 
-  function clearChildForm() {
-    document.getElementById("addSetChildYear").value = prefillChildYear(currentSetDraft);
-    ["addSetChildVariety", "addSetChildGrade", "addSetChildDesignation"].forEach(id => document.getElementById(id).value = "");
-    document.getElementById("addSetChildDenom").value = "";
-    document.getElementById("addSetChildMint").value = "";
-    addSetClearPhoto("childObv", "addSetChildObvPreview");
-    addSetClearPhoto("childRev", "addSetChildRevPreview");
-    // Collapse the coin-tier extras and re-point them at the NEXT child's own
-    // CollectionID (the previous child's photos stay under its own id).
-    ["addSetChildSlabBody", "addSetChildRefBody"].forEach(id => {
-      const b = document.getElementById(id);
-      if (b) b.classList.add("hidden");
+  // A saved (or paused) coin's photos back into the photo section, as stored
+  // entries of the Set's Staging folder: kept as they are unless replaced,
+  // recropped or taken off (a removed one comes off the coin at Save coin;
+  // its file stays in Staging).
+  async function loadSetChildPhotos(parentId, record) {
+    const ctx = setChildCtx;
+    const folder = setDraftFolder(parentId);
+    const groups = stagingPhotoGroups({ collectionID: record.collectionID, photos: setChildPhotoList(record) });
+    const list = galleryFor(ADDCOIN_GALLERY_ID);
+    const entries = groups.map(g => {
+      const entry = {
+        type: g.type, url: null, rawUrl: null, circleUrl: null, blob: null,
+        caption: g.caption, filename: g.cropped, rawFilename: g.raw || null,
+        stored: true, stagingStored: true, setChildFiles: true, storedFilename: g.cropped,
+        stagingFiles: [g.cropped, g.raw].filter(Boolean), stagingBaseCaption: g.caption || ""
+      };
+      addGalleryEntry(ADDCOIN_GALLERY_ID, entry);
+      return entry;
     });
-    ["addSetChildSlabHeader", "addSetChildRefHeader"].forEach(id => {
-      const h = document.getElementById(id);
-      if (h) h.setAttribute("aria-expanded", "false");
-    });
-    renderAddSetChildExtras();
-  }
-
-  // Reads the child form's typed/selected FIELD values only. Photos are
-  // handled separately by the Pause handler (uploaded to Staging directly,
-  // referenced by filename — see Bug 3 fix there), not read here.
-  function readChildFormValues() {
-    return {
-      denom: document.getElementById("addSetChildDenom").value,
-      year: document.getElementById("addSetChildYear").value.trim(),
-      mint: document.getElementById("addSetChildMint").value,
-      variety: document.getElementById("addSetChildVariety").value.trim(),
-      grade: document.getElementById("addSetChildGrade").value.trim(),
-      designation: document.getElementById("addSetChildDesignation").value.trim(),
-      subGroup: (currentSetDraft && currentSetDraft.subGroups && currentSetDraft.subGroups.length)
-        ? document.getElementById("addSetChildSubGroup").value : ""
-    };
-  }
-  function childFormValuesAreEmpty(v) {
-    return !v.denom && !v.year && !v.mint && !v.variety && !v.grade && !v.designation;
-  }
-  function restoreChildFormValues(v) {
-    document.getElementById("addSetChildDenom").value = v.denom || "";
-    document.getElementById("addSetChildYear").value = v.year || "";
-    document.getElementById("addSetChildMint").value = v.mint || "";
-    document.getElementById("addSetChildVariety").value = v.variety || "";
-    document.getElementById("addSetChildGrade").value = v.grade || "";
-    document.getElementById("addSetChildDesignation").value = v.designation || "";
-    // Clear to a clean baseline first — restorePartialChildPhotos (Bug 3
-    // fix) fills these back in a moment later, asynchronously, if v.photos
-    // has real references to fetch from Staging. Kept as two separate steps
-    // (sync field restore here, async photo fetch there) rather than one,
-    // so a slow/failed photo fetch never blocks or delays the text fields
-    // Ray actually typed from showing up immediately.
-    addSetClearPhoto("childObv", "addSetChildObvPreview");
-    addSetClearPhoto("childRev", "addSetChildRevPreview");
-  }
-
-  // Bug 3 fix: a Pause'd child's captured photos were uploaded to Staging
-  // immediately (see the Pause handler) with only a filename reference kept
-  // in partialChild.photos — resume fetches the actual bytes back from that
-  // reference and repopulates both the live preview and addSetPhotoFiles
-  // (so saveCurrentChild()'s existing upload call naturally re-uses them,
-  // no special-casing needed there). Best-effort per slot: a fetch failure
-  // just leaves that one slot empty rather than blocking the rest of resume.
-  // Guarded against a real capture landing mid-fetch (checked both before
-  // starting the fetch and again right after it resolves) so a fresh photo
-  // Ray takes while this is still in flight is never clobbered by the
-  // slower-to-arrive restored one.
-  async function restorePartialChildPhotos(collectionId, photos) {
-    if (!photos) return;
-    const jobs = [
-      { key: "childObv", name: photos.obverse, previewId: "addSetChildObvPreview" },
-      { key: "childRev", name: photos.reverse, previewId: "addSetChildRevPreview" }
-    ];
-    for (const job of jobs) {
-      if (!job.name || addSetPhotoFiles[job.key]) continue;
+    if (ctx) ctx.loadedEntries = entries;
+    renderAddCoinPhotos();
+    await Promise.all(entries.map(async entry => {
       try {
-        const raw = await graph().getFileBytes(setDraftFolder(collectionId) + "/" + job.name);
-        if (!raw || addSetPhotoFiles[job.key]) continue; // missing, or a fresh capture won the race while we awaited
-        const blob = raw instanceof Blob ? raw : new Blob([raw], { type: "image/jpeg" });
-        addSetPhotoFiles[job.key] = blob;
-        const preview = document.getElementById(job.previewId);
-        preview.src = URL.createObjectURL(blob);
-        preview.style.display = "block";
-      } catch (e) { /* best-effort — leave that slot empty rather than blocking the rest of resume */ }
+        const got = await fetchStagingFileUrl(folder + "/" + entry.storedFilename);
+        if (got && setChildCtx === ctx && list.indexOf(entry) !== -1) entry.url = got.url;
+        if (!entry.rawFilename || setChildCtx !== ctx || list.indexOf(entry) === -1) return;
+        const raw = await fetchStagingFileUrl(folder + "/" + entry.rawFilename);
+        if (raw && list.indexOf(entry) !== -1) entry.stagingRawUrl = raw.url;
+      } catch (e) {
+        console.warn("Couldn't load " + entry.storedFilename + " from Staging:", e);
+      }
+    }));
+    if (setChildCtx === ctx) renderAddCoinPhotos();
+  }
+  // Loaded photos taken off the coin (and not stood in for by a Replace).
+  function setChildRemovedCount() {
+    if (!setChildCtx || !setChildCtx.loadedEntries) return 0;
+    const list = galleryStore[ADDCOIN_GALLERY_ID] || [];
+    const standingIn = new Set(list.map(e => e.stagingReplacedEntry).filter(Boolean));
+    return setChildCtx.loadedEntries.filter(e => list.indexOf(e) === -1 && !standingIn.has(e)).length;
+  }
+
+  function applySetChildModeUI(on) {
+    const view = document.getElementById("view-addcoin");
+    if (!view) return;
+    view.classList.toggle("set-child-mode", !!on);
+    const title = view.querySelector("h2.display");
+    if (title) title.textContent = on ? "Add a coin to the Set" : "Add New Coin";
+    const banner = document.getElementById("setChildBanner");
+    const ctx = setChildCtx;
+    if (banner) banner.classList.toggle("hidden", !(on && ctx));
+    if (on && ctx) {
+      const lines = [(ctx.editIndex != null ? "Editing " : "Coin " + (ctx.coinIndex + 1) + " · ") + ctx.childId + " in " + (ctx.setName || ctx.parentId) +
+        (ctx.subGroup ? " (" + ctx.subGroup + ")" : "") + "."];
+      if (ctx.slot) lines.push("From the catalog: " + setCompositionCoinText(ctx.slot, ctx.coinIndex) + ".");
+      lines.push("Save coin keeps it in the Set's draft in Staging; nothing goes to the All sheet until the Set is finished.");
+      document.getElementById("setChildMsg").textContent = lines.join(" ");
+      const pause = document.getElementById("setChildPauseBtn");
+      if (pause) pause.style.display = ctx.editIndex != null ? "none" : "";
+      const save = document.getElementById("setChildSaveBtn");
+      if (save) save.textContent = ctx.editIndex != null ? "Save changes to " + ctx.childId : "Save coin " + ctx.childId;
+    }
+  }
+  // The confidence banners talk about Save to Database; a coin of a Set has
+  // no such button, so say what Save coin does with the match instead.
+  function setChildConfidenceText(hasEnoughToEvaluate, confident) {
+    if (!setChildCtx || !hasEnoughToEvaluate) return;
+    if (confident) {
+      document.getElementById("saveConfidentMsg").textContent =
+        "Resolved to a single, clean DB_Coins match — Save coin keeps this CoinID with the Set.";
+      return;
+    }
+    const state = currentAddCoinMatchState();
+    let msg;
+    if (addCoinMatchResolved()) {
+      msg = "The catalog resolved; Finish and Category are still needed before the Set can be finished (you can save the coin now).";
+    } else if (state.candidates.length > 1 && !state.resolvedPick) {
+      msg = state.candidates.length + " catalog entries match this coin — you'll be asked to pick one when you save (or save it without a CoinID).";
+    } else {
+      msg = "No single DB_Coins entry resolved for this coin. Save coin keeps it in the Set without a CoinID; " +
+        "Finish set writes it with a blank CoinID and flags it for Re-check.";
+    }
+    document.getElementById("saveNotConfidentMsg").textContent = msg;
+  }
+
+  function leaveSetChildForm() {
+    const ctx = setChildCtx;
+    return guardLeaveEditScreen(() => {
+      resetAddCoinForm();
+      backToSetHub(ctx ? ctx.parentId : "");
+    });
+  }
+  function backToSetHub(parentId) {
+    if (currentSetDraft && currentSetDraft.collectionID === parentId) renderChildStep();
+    else navigate("inprogresssets");
+  }
+
+  // Uploads the coin's photos into Staging/{parent}/ under the coin's own
+  // names (galleryFilenameFor(childId, …)): never over a file (the same
+  // bytes adopted, else _02 …), a photo loaded from the draft kept as it is,
+  // and one already sent by an earlier try of this save not sent again.
+  // Returns { photos (coin-draft list), failed, reasons }.
+  async function uploadSetChildPhotos(parentId, childId) {
+    const entries = galleryFor(ADDCOIN_GALLERY_ID);
+    const photos = [], failed = [], reasons = {};
+    const key = parentId + "/" + childId;
+    for (let i = 0; i < entries.length; i++) {
+      const entry = entries[i];
+      if (!galleryTypeDef(entry.type)) continue;
+      const push = (cropped, raw) => {
+        photos.push({ type: entry.type, filename: cropped, caption: entry.caption || "" });
+        if (raw) photos.push({ type: entry.type, filename: raw, caption: "original" });
+      };
+      if (entry.stagingStored && entry.setChildFiles) { push(entry.storedFilename, entry.rawFilename || ""); continue; }
+      if (!entry.blob) continue;
+      if (entry.setChildSaved && entry.setChildSaved.key === key && entry.setChildSaved.blob === entry.blob) {
+        push(entry.setChildSaved.cropped, entry.setChildSaved.raw); continue;
+      }
+      const indexAmongType = entries.slice(0, i).filter(e => e.type === entry.type).length;
+      const names = galleryFilenameFor(childId, entry.type, indexAmongType, entry.subGroupId);
+      if (!names) continue;
+      let step = "uploading the photo";
+      try {
+        const cropped = await uploadSetDraftFile(parentId, entry.blob, names.cropped);
+        let raw = "";
+        if (names.raw && entry.rawUrl) {
+          step = "uploading its original";
+          const rawBlob = await fetch(entry.rawUrl).then(r => r.blob());
+          raw = await uploadSetDraftFile(parentId, rawBlob, rawNameForCropped(cropped) || names.raw);
+        }
+        entry.setChildSaved = { key, blob: entry.blob, cropped, raw };
+        entry.uploadError = "";
+        push(cropped, raw);
+      } catch (e) {
+        console.warn("Set coin photo upload failed:", names.cropped, e);
+        entry.uploadError = step + ": " + saveFailureReason(e);
+        failed.push(names.cropped);
+        reasons[names.cropped] = entry.uploadError;
+      }
+    }
+    return { photos, failed, reasons };
+  }
+
+  // A coin of a Set as set.json keeps it: Add Coin's draft shape for its
+  // details (buildCoinDraft: identity, grade, value, remarks, CoinID, the
+  // research note), without the coin-draft workflow fields, and without
+  // purchase, receipt, storage or album (the parent's; plan Q7).
+  function buildSetChildRecord(childId, form, match, photos, ctx) {
+    const d = buildCoinDraft(childId, form, match);
+    ["type", "version", "status", "receiptPhoto", "allRowWritten", "forceAdded", "filesMovedOnPromotion",
+     "cost", "shippingCost", "purchaseDate", "vendor", "storageLocation", "container", "assignAlbum"].forEach(k => delete d[k]);
+    return Object.assign(d, {
+      kind: "setChild",
+      originSetId: ctx.parentId,
+      subGroup: ctx.subGroup || "",
+      slot: ctx.slot ? { slot: ctx.slot.slot, unit: ctx.slot.unit } : null,
+      photos: photos || []
+    });
+  }
+
+  function setChildSaveBlocked(ctx) {
+    if (!ctx) return "";
+    if (ctx.editIndex == null && !addCoinPendingFirstWrite && addCoinFormIsEmpty()) return ADD_COIN_EMPTY_TEXT;
+    if (!document.getElementById("denomination").value) return "Pick a denomination for this coin.";
+    return "";
+  }
+  // Save coin. `after(ok)` runs once the save is done (Done's "Save it").
+  function saveSetChildCoin(after) {
+    const ctx = setChildCtx;
+    if (!ctx) return;
+    if (ctx.editIndex != null && !unsavedEditsForView()) {
+      showToast(SAVE_CLEAN_TEXT);
+      resetAddCoinForm();
+      backToSetHub(ctx.parentId);
+      if (after) after(true);
+      return;
+    }
+    const blocked = setChildSaveBlocked(ctx);
+    if (blocked) { showToast(blocked); return; }
+    // Settles when this save is over, whatever its outcome.
+    return new Promise(resolve => resolveAddCoinCatalogMatch(
+      (match) => withSaveTiming("Add Set: save coin " + ctx.childId, () => saveSetChildCoinUntimed(ctx, match, after))
+        .then(() => resolve(), () => resolve()),
+      () => { showToast("Save cancelled — nothing was written, and the coin is still here."); resolve(); }
+    ));
+  }
+  async function saveSetChildCoinUntimed(ctx, match, after) {
+    const btn = document.getElementById("setChildSaveBtn");
+    const label = btn ? btn.innerHTML : "";
+    if (btn) { btn.disabled = true; btn.innerHTML = '<span class="btn-spin-disc" aria-hidden="true">🪙</span><span>Saving…</span>'; }
+    try {
+      const up = await uploadSetChildPhotos(ctx.parentId, ctx.childId);
+      if (up.failed.length) {
+        renderAddCoinPhotos();
+        noteSaveOutcome("not saved: " + up.failed.length + " photo(s) did not upload");
+        showToast(ctx.childId + " is not saved: " + up.failed.map(f => f + " (" + up.reasons[f] + ")").join("; ") +
+          ". Nothing was written to the Set's draft; the photos are still here — tap Save coin again.");
+        return;
+      }
+      const draft = await readSetDraft(ctx.parentId);
+      if (!draft) throw new Error("Set draft not found: " + ctx.parentId);
+      const record = buildSetChildRecord(ctx.childId, readAddCoinFormForDraft(), match, up.photos, ctx);
+      const at = draft.children.findIndex(c => c.collectionID === ctx.childId);
+      if (ctx.editIndex != null) {
+        if (at === -1) throw new Error(ctx.childId + " is no longer in " + ctx.parentId + "'s draft; nothing was written.");
+        record.createdDate = draft.children[at].createdDate || record.createdDate;
+        draft.children[at] = record;
+      } else if (at !== -1) {
+        draft.children[at] = record; // an earlier try of this save landed, its answer lost
+      } else if (nextChildCollectionId(draft) !== ctx.childId) {
+        throw new Error(ctx.parentId + "'s draft changed since this coin was opened (another coin was added): " +
+          ctx.childId + " is not saved. Go back to the Set and add it again.");
+      } else {
+        draft.children.push(record);
+      }
+      if (ctx.editIndex == null && draft.partialChild &&
+          (!draft.partialChild.collectionID || draft.partialChild.collectionID === ctx.childId)) draft.partialChild = null;
+      await writeSetDraft(draft);
+      currentSetDraft = draft;
+      const n = up.photos.filter(p => p.caption !== "original").length;
+      noteSaveOutcome("saved " + ctx.childId + " in " + ctx.parentId + "'s draft" + (n ? " with " + n + " photo" + (n === 1 ? "" : "s") : ""));
+      showToast("Saved " + ctx.childId + " to " + ctx.parentId + "'s draft.");
+      resetAddCoinForm();
+      renderChildStep();
+      if (after) after(true);
+    } catch (e) {
+      noteSaveOutcome("failed (" + saveFailureReason(e) + ")");
+      showToast(writeUnavailableMessage(e));
+    } finally {
+      if (btn) { btn.disabled = false; btn.innerHTML = label; }
     }
   }
 
-  function saveCurrentChild() {
-    return withSaveTiming("Add Set: save a coin of " + (currentSetDraft ? currentSetDraft.collectionID : "?"), () => saveCurrentChildUntimed());
+  // Pause: the coin on screen goes into set.json `partialChild` (its photos
+  // into Staging), to come back when the next coin is opened. Nothing typed
+  // or picked is lost; a photo that does not upload stops the Pause (said).
+  function pauseSetChildCoin() {
+    const ctx = setChildCtx;
+    if (!ctx || ctx.editIndex != null) return;
+    return withSaveTiming("Add Set: pause coin " + ctx.childId, () => pauseSetChildCoinUntimed(ctx));
   }
-  async function saveCurrentChildUntimed() {
-    const draft = currentSetDraft;
-    if (!draft) return;
-    const denom = document.getElementById("addSetChildDenom").value;
-    if (!denom) { showToast("Pick a denomination for this coin."); return; }
-    const note = document.getElementById("addSetChildNote");
-    const subGroup = (draft.subGroups && draft.subGroups.length) ? document.getElementById("addSetChildSubGroup").value : "";
-    const childId = nextChildCollectionId(draft);
-
+  async function pauseSetChildCoinUntimed(ctx) {
+    if (addCoinFormIsEmpty()) {
+      noteSaveOutcome("nothing to keep");
+      resetAddCoinForm();
+      showToast("Left as Draft — resume any time from In Progress Sets.");
+      navigate("inprogresssets");
+      return;
+    }
     try {
-      note.textContent = "Saving coin…";
-      const obvName = await uploadDraftPhoto(draft.collectionID, "childObv", childId + "_obverse.jpg");
-      const revName = await uploadDraftPhoto(draft.collectionID, "childRev", childId + "_reverse.jpg");
-      const { draft: updated } = await addChildToSetDraft(draft.collectionID, {
-        denom,
-        year: document.getElementById("addSetChildYear").value.trim(),
-        mint: document.getElementById("addSetChildMint").value,
-        variety: document.getElementById("addSetChildVariety").value.trim(),
-        grade: document.getElementById("addSetChildGrade").value.trim(),
-        designation: document.getElementById("addSetChildDesignation").value.trim(),
-        photos: { obverse: obvName, reverse: revName }
-      }, subGroup);
-      currentSetDraft = updated;
-      note.textContent = "";
-      noteSaveOutcome("saved " + childId + (obvName || revName ? " with " + [obvName, revName].filter(Boolean).length + " photo(s)" : ""));
-      showToast("Saved " + childId + " to the draft.");
-      renderChildStep();
+      const up = await uploadSetChildPhotos(ctx.parentId, ctx.childId);
+      if (up.failed.length) {
+        renderAddCoinPhotos();
+        noteSaveOutcome("not paused: " + up.failed.length + " photo(s) did not upload");
+        showToast("Not paused: " + up.failed.map(f => f + " (" + up.reasons[f] + ")").join("; ") +
+          ". The coin is still here — tap Pause again, or Save coin.");
+        return;
+      }
+      const draft = await readSetDraft(ctx.parentId);
+      if (!draft) throw new Error("Set draft not found: " + ctx.parentId);
+      if (nextChildCollectionId(draft) !== ctx.childId) {
+        throw new Error(ctx.parentId + "'s draft changed since this coin was opened: not paused. Go back to the Set.");
+      }
+      draft.partialChild = buildSetChildRecord(ctx.childId, readAddCoinFormForDraft(), null, up.photos, ctx);
+      await writeSetDraft(draft);
+      currentSetDraft = draft;
+      noteSaveOutcome("paused " + ctx.childId);
+      resetAddCoinForm();
+      showToast("Paused " + ctx.childId + " — it comes back when you continue the Set (In Progress Sets).");
+      navigate("inprogresssets");
     } catch (e) {
-      note.textContent = "";
       noteSaveOutcome("failed (" + saveFailureReason(e) + ")");
       showToast(writeUnavailableMessage(e));
     }
   }
 
+  // Done from the coin form: a coin on screen that is not saved is never
+  // dropped silently (Ray, AY-00760: Done marked the Set Complete with the
+  // second coin still on screen).
+  function doneFromSetChildForm() {
+    const ctx = setChildCtx;
+    if (!ctx) return;
+    const dirty = ctx.editIndex != null ? !!unsavedEditsForView() : !addCoinFormIsEmpty();
+    const finish = () => {
+      resetAddCoinForm();
+      backToSetHub(ctx.parentId);
+      markCurrentSetComplete();
+    };
+    if (!dirty) { finish(); return; }
+    showWriteGuard({
+      title: "This coin isn't saved",
+      bodyHtml: "<p style=\"margin:0 0 10px;\">The coin on screen (" + escapeHtmlText(ctx.childId) + ") is not saved in the Set yet.</p>" +
+        "<p style=\"margin:0; opacity:0.8;\">Save it first, discard it, or keep editing.</p>",
+      buttons: [
+        { label: "Keep editing" },
+        { label: "Discard it", onClick: finish },
+        { label: "Save it", primary: true, onClick: () => saveSetChildCoin(ok => { if (ok) markCurrentSetComplete(); }) }
+      ]
+    });
+  }
+
+  function confirmRemoveLastSetChild(childId) {
+    showWriteGuard({
+      title: "Remove " + escapeHtmlText(childId) + "?",
+      bodyHtml: "<p>Remove <strong>" + escapeHtmlText(childId) + "</strong> from this Set's draft?</p>" +
+        "<p>Its photos stay in the Set's Staging folder; nothing else changes. Only the last coin can be removed, so the coins keep their letters.</p>",
+      buttons: [{ label: "Cancel", primary: true }, { label: "Remove", onClick: () => removeLastSetChild(childId) }]
+    });
+  }
+  function removeLastSetChild(childId) {
+    const parentId = currentSetDraft ? currentSetDraft.collectionID : "";
+    return withSaveTiming("Add Set: remove coin " + childId, async () => {
+      try {
+        const draft = await readSetDraft(parentId);
+        if (!draft) throw new Error("Set draft not found: " + parentId);
+        const last = draft.children[draft.children.length - 1];
+        if (!last || last.collectionID !== childId) throw new Error(childId + " is no longer the last coin of " + parentId + "; nothing was removed.");
+        draft.children.pop();
+        await writeSetDraft(draft);
+        currentSetDraft = draft;
+        noteSaveOutcome("removed " + childId + " from " + parentId + "'s draft");
+        showToast("Removed " + childId + " from the draft. Its photos stay in Staging.");
+        renderChildStep();
+      } catch (e) {
+        noteSaveOutcome("failed (" + saveFailureReason(e) + ")");
+        showToast(writeUnavailableMessage(e));
+      }
+    });
+  }
+
+  // Done (the Step 2 screen, or after the coin form's own Done): never marks
+  // a Set ready with a paused coin or fewer coins than expected without Ray
+  // saying so. The draft is read fresh first.
   async function markCurrentSetComplete() {
-    const draft = currentSetDraft;
-    if (!draft) return;
-    try {
-      await markSetDraftComplete(draft.collectionID, draft.children.length);
-      updateInProgressSetsBadge();
-      showToast(draft.collectionID + " marked Complete — pending research.");
-      navigate("dashboard");
-    } catch (e) {
-      showToast(writeUnavailableMessage(e));
+    const draft0 = currentSetDraft;
+    if (!draft0) return;
+    let draft;
+    try { draft = await readSetDraft(draft0.collectionID); }
+    catch (e) { showToast(writeUnavailableMessage(e)); return; }
+    if (!draft) { showToast("Set draft not found: " + draft0.collectionID); return; }
+    currentSetDraft = draft;
+    const nextId = nextChildCollectionId(draft);
+    if (draft.partialChild && (!draft.partialChild.collectionID || draft.partialChild.collectionID === nextId)) {
+      showWriteGuard({
+        title: "A paused coin isn't saved",
+        bodyHtml: "<p style=\"margin:0 0 10px;\">Coin " + escapeHtmlText(nextId) + " was paused and is not saved in the Set.</p>" +
+          "<p style=\"margin:0; opacity:0.8;\">Continue it to save it, or discard it (its photos stay in Staging).</p>",
+        buttons: [
+          { label: "Keep it for later" },
+          { label: "Discard it", onClick: () => markSetCompleteAfterPartialDiscard(draft) },
+          { label: "Continue it", primary: true, onClick: () => openSetChildForm(draft, {}) }
+        ]
+      });
+      return;
     }
+    markSetCompleteCountCheck(draft);
+  }
+  async function markSetCompleteAfterPartialDiscard(draft) {
+    try {
+      draft.partialChild = null;
+      await writeSetDraft(draft);
+      currentSetDraft = draft;
+      renderChildStep();
+      markSetCompleteCountCheck(draft);
+    } catch (e) { showToast(writeUnavailableMessage(e)); }
+  }
+  function setExpectedTotal(draft) {
+    return (draft.subGroups && draft.subGroups.length)
+      ? draft.subGroups.reduce((s, g) => s + (Number(g.expectedCount) || 0), 0)
+      : (Number(draft.expectedChildCount) || 0);
+  }
+  function markSetCompleteCountCheck(draft) {
+    const captured = draft.children.length;
+    const expected = setExpectedTotal(draft);
+    if (captured < expected || captured === 0) {
+      showWriteGuard({
+        title: captured ? "Fewer coins than expected" : "No coins saved yet",
+        bodyHtml: "<p style=\"margin:0 0 10px;\">You have " + captured + " of " + (expected || "?") + " coin" + (expected === 1 ? "" : "s") + " saved in this Set.</p>" +
+          "<p style=\"margin:0; opacity:0.8;\">Keep adding, or finish with " + captured + " (the count becomes " + captured + ").</p>",
+        buttons: [
+          { label: "Keep adding", primary: true },
+          { label: "Finish with " + captured, onClick: () => markSetReadyNow(draft, true) }
+        ]
+      });
+      return;
+    }
+    markSetReadyNow(draft, false);
+  }
+  function markSetReadyNow(draft, countChanged) {
+    return withSaveTiming("Add Set: Done for " + draft.collectionID, async () => {
+      try {
+        const fresh = await readSetDraft(draft.collectionID);
+        if (!fresh) throw new Error("Set draft not found: " + draft.collectionID);
+        if (fresh.children.length !== draft.children.length) {
+          throw new Error(draft.collectionID + "'s draft changed meanwhile (" + fresh.children.length + " coins now); nothing was marked. Tap Done again.");
+        }
+        if (countChanged && !(fresh.subGroups && fresh.subGroups.length)) fresh.expectedChildCount = fresh.children.length;
+        fresh.status = SET_STATUS.COMPLETE;
+        fresh.confirmedChildCount = fresh.children.length;
+        await writeSetDraft(fresh);
+        currentSetDraft = fresh;
+        updateInProgressSetsBadge();
+        noteSaveOutcome("ready to finish with " + fresh.children.length + " coin" + (fresh.children.length === 1 ? "" : "s"));
+        showToast(fresh.collectionID + " is ready to finish, with " + fresh.children.length + " coin" + (fresh.children.length === 1 ? "" : "s") + ". It waits on the Docket.");
+        navigate("dashboard");
+      } catch (e) {
+        noteSaveOutcome("failed (" + saveFailureReason(e) + ")");
+        showToast(writeUnavailableMessage(e));
+      }
+    });
   }
 
   // ---- In Progress Sets (Draft resume list) --------------------------
@@ -41574,7 +42061,6 @@
   initBgCrop();
   initGalleryTypePicker();
   initSubGroupPhotoSheet();
-  initAddSetChildExtras();
   initGalleryViewer();
   initMediaViewer();
   initGradingHelp();

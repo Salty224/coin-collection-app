@@ -192,9 +192,10 @@ module.exports = defineSuite("addcoin-shared-photos", async ({ ok, openApp, PHON
     out.picker = [...document.querySelectorAll(".gtp-item")].map(b => b.textContent);
     document.getElementById("galleryTypePickerOverlay").classList.add("hidden");
     // Add Set (text only, Q6).
-    out.addSetHolder = (document.querySelector("#addSetChildSlabHeader > span") || {}).textContent || "";
-    out.addSetHolderHint = (document.querySelector("#addSetChildSlabBody > p") || {}).textContent || "";
-    out.addSetRef = (document.querySelector("#addSetChildRefGallery p") || {}).textContent || "";
+    // Add Set Step 2's own Holder / Reference sections are retired by the
+    // set build, Stage 1: a coin of a Set is captured on Add Coin's own form
+    // (the photo section checked above), so its labels are Add Coin's.
+    out.addSetOldSections = ["addSetChildSlabHeader", "addSetChildRefGallery"].filter(id => document.getElementById(id)).length;
     c.teardown();
     return out;
   });
@@ -228,10 +229,8 @@ module.exports = defineSuite("addcoin-shared-photos", async ({ ok, openApp, PHON
     "W13 the Holder's slots still read Front and Back: " + JSON.stringify(W.holderSlots));
   ok(W.picker.some(x => /Holder — front/.test(x)) && !W.picker.some(x => /Slab/.test(x)),
     "W9 Add Coin's type picker says Holder, not Slab");
-  ok(W.addSetHolder === "🔲 Holder (slab or flip)" && /slab \(rectangle\) or a flip/.test(W.addSetHolderHint),
-    "W10 Add Set's holder section is renamed (line 17)");
-  ok(W.addSetRef === "Professional images of this coin or its type — PCGS TrueView, auction listings and similar.",
-    "W11 Add Set's reference text matches the coin screens (line 17)");
+  ok(W.addSetOldSections === 0,
+    "W10 Add Set's own Holder / Reference sections are gone (a coin of a Set uses Add Coin's photo section, set build Stage 1)");
 
   // ---------- CS. Crop sources and destinations ----------------------------
   const CS = await page.evaluate(async () => {

@@ -62,10 +62,8 @@ const MAIN_APP_INPUTS = [
   ["batchReceiptLibraryInput", "image/*,application/pdf", "-"],
   ["addSetReceiptCameraInput", "image/*", "environment"],
   ["addSetReceiptLibraryInput", "image/*,application/pdf", "-"],
-  ["addSetChildObvCameraInput", "image/*", "environment"],
-  ["addSetChildObvLibraryInput", "image/*", "-"],
-  ["addSetChildRevCameraInput", "image/*", "environment"],
-  ["addSetChildRevLibraryInput", "image/*", "-"],
+  // Add Set Step 2's own obverse/reverse inputs: retired by the set build,
+  // Stage 1 (a coin of a Set is captured on Add Coin's own form).
   ["role:cam", "image/*", "environment"],            // buildPhotoPairSlot
   ["role:lib", "image/*", "-"],
   ["role:rep-cam-input", "image/*", "environment"],  // manageOpenEndedBlock replace
@@ -113,21 +111,21 @@ module.exports = defineSuite("files-picker", async ({ ok, openApp, PHONE, TABLET
   const appExisting = appInputs.filter(r => !(r[0] in NEW_INPUTS) && !(r[0] in CHOOSER_INPUTS));
   const appChooser = appInputs.filter(r => r[0] in CHOOSER_INPUTS);
   const appNew = appInputs.filter(r => r[0] in NEW_INPUTS);
-  ok(MAIN_APP_INPUTS.length + MAIN_STAGE_INPUTS.length === 30,
-    "B0 the pinned list covers 30 inputs (30 app.html; Add Coin's 4 slot inputs retired; stage.html retired in Build 3)");
+  ok(MAIN_APP_INPUTS.length + MAIN_STAGE_INPUTS.length === 26,
+    "B0 the pinned list covers 26 inputs (26 app.html; Add Coin's 4 slot inputs retired; stage.html retired in Build 3; Add Set Step 2's 4 retired by the set build)");
   ok(JSON.stringify(appExisting) === JSON.stringify(MAIN_APP_INPUTS),
     "B1 every pre-existing app.html file input keeps its exact accept and capture: " +
     JSON.stringify(appExisting.filter((r, i) => JSON.stringify(r) !== JSON.stringify(MAIN_APP_INPUTS[i]))));
   ok(JSON.stringify(stageInputs) === JSON.stringify(MAIN_STAGE_INPUTS),
     "B2 stage.html (a notice page since Build 3) has no file inputs: " + JSON.stringify(stageInputs));
-  ok(appInputs.length === 34 && appNew.length === 1 && appChooser.length === 3 &&
+  ok(appInputs.length === 30 && appNew.length === 1 && appChooser.length === 3 &&
      !appInputs.some(r => /^(obverse|reverse)(Camera|Library|Files)Input$/.test(r[0])),
-    "B3 app.html has the 30 pinned inputs, the gallery's Files input and the 3 chooser inputs, and no Add Coin slot inputs: " + appInputs.length);
+    "B3 app.html has the 26 pinned inputs, the gallery's Files input and the 3 chooser inputs, and no Add Coin slot inputs: " + appInputs.length);
   ok(appChooser.every(r => JSON.stringify([r[1], r[2]]) === JSON.stringify(CHOOSER_INPUTS[r[0]])),
     "B4 the chooser's inputs: Camera image/*+capture, Library image/*, Files image/*,application/pdf no capture: " + JSON.stringify(appChooser));
   const cams = appInputs.concat(stageInputs).filter(r => /camera|cam\b|cam-input/i.test(r[0]));
-  ok(cams.length === 16 && cams.every(r => r[2] === "environment" && r[1] === "image/*"),
-    "C1 all 16 camera inputs (15 + the chooser's; stage.html's 4 retired in Build 3) still have accept image/* and capture=environment: " + cams.length);
+  ok(cams.length === 14 && cams.every(r => r[2] === "environment" && r[1] === "image/*"),
+    "C1 all 14 camera inputs (13 + the chooser's; stage.html's 4 retired in Build 3, Add Set Step 2's 2 by the set build) still have accept image/* and capture=environment: " + cams.length);
   ok(appNew.every(r => r[2] === "-" && r[1] === NEW_INPUTS[r[0]]),
     "A1 source: the new Files inputs have the expected accept and no capture: " + JSON.stringify(appNew));
 
@@ -246,7 +244,7 @@ module.exports = defineSuite("files-picker", async ({ ok, openApp, PHONE, TABLET
       labels,
       addCoinInputs: [...document.querySelectorAll('#view-addcoin input[type="file"]')].map(i => i.id),
       constant: FILES_PICKER_ACCEPT,
-      addSetGalFiles: document.querySelectorAll('#addSetGallery input[data-role="files"], #addSetChildRefGallery input[data-role="files"]').length,
+      addSetGalFiles: document.querySelectorAll('#addSetGallery input[data-role="files"]').length,
       addSetGalLabels: [...document.querySelectorAll("#addSetGallery .gc-add-btn")].map(b => b.textContent.trim()),
       filesInputsOutsideChooser: [...document.querySelectorAll('input[type="file"]')].filter(i =>
         /application\/pdf/.test(i.accept) && !/receipt/i.test(i.id) && !i.closest("#imageSourceChooser")).length,
