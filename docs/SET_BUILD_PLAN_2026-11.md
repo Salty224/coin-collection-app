@@ -56,7 +56,7 @@ Status (30 Nov 2026): Stage 1 BUILT on `claude/set-build-cf`, waiting on Ray's T
 
 Ray's answers to the Stage 1 report (30 Nov 2026): Q1 yes: the 3 Chromium "flow-start" failures (verify_addcoin_shared_photos CR4-child-edit, CR4-child-manage, DK6: this container's Chromium reports justify-content "flow-start" for the COA strip; they fail the same on unchanged main) are accepted, ONLY those 3, and every gate report names them; any other failure is a real failure; the check is never loosened; BACKLOG (cn) rechecks that assertion on another browser. Q2 yes: Ray runs TEST 1, with a step added for a Qty 2 slot (step 9 in ADD_SET.md). Corrections: BACKLOG (cm) mostly done by Copilot on 29 Nov (marked there); _Testing's workbook may predate 21 Nov and lack DB_SetComposition rows 2311-2313, so a TEST 1 step 1 with no coin list is the data, not the code.
 
-Added to Stage 2 (Ray, 30 Nov 2026): (a) removing the last coin (`removeLastSetChild`) also removes its photos from Staging/{parent}/ (Stage 1 keeps them); (b) Manage Photos' "Coins in this Set" on a DRAFT Set reads each child's `collectionID` (a draft child has no `id`), not `child.id`.
+Added to Stage 2 (Ray, 30 Nov 2026): (a) removing the last coin (`removeLastSetChild`) also removes its photos from Staging/{parent}/ (Stage 1 keeps them); (b) Manage Photos' "Coins in this Set" on a DRAFT Set reads each child's `collectionID` (a draft child has no `id`), not `child.id`. Not added (Ray, 30 Nov): "$20" in the ordinary Denomination list; a $20 slot coin is picked by hand from the Bullion tier (BACKLOG (co)).
 
 Size: unchanged (L to XL). R1-R3 make Stage 1 a little larger (slot start plus the matcher, Qty), R5-R6 a little (two read-only lists).
 
