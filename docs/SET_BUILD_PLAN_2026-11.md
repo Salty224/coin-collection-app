@@ -127,6 +127,8 @@ Questions this raises (recommendation in brackets):
 - S-Q5 With coins tracked, a subset's coin count is optional (blank or 0 = photos only, no coins in it). [yes]
 - S-Q6 A subset photo whose Label Ray typed keeps it at promotion (the name goes in only when blank). [yes, as D6 says]
 
+Ray's answers (3 Dec 2026): S-Q1 yes ("Subsets" on screen); S-Q2 yes (`{id}_sg1_front.jpg` / `{id}_sg1_back.jpg`); S-Q3 yes; S-Q4 later, on BACKLOG (with AY-00761's two subset pairs to add once Edit Set can add subsets); S-Q5 yes; S-Q6 yes. Fix branch (cq) + (cp): Q1 yes, Q2 yes, Q3 wait, Q4 go-ahead; built as `claude/silent-loss-cq-cp` (code `6c39e7d`), waiting on its TEST; this branch merges main after it merges.
+
 ## 1. What Add Set's flow becomes, screen by screen
 
 Step 1 (the Set itself), mostly as today:
