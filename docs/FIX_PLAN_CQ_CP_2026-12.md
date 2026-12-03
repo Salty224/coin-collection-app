@@ -1,6 +1,8 @@
 # Fix plan: Add Set photos and receipts that vanish silently ((cq) + (cp)), plan only
 
-Written 3 Dec 2026 on main `cb04b4f` (app.html as LIVE Build 138, `9795f51`). Ray's decision (3 Dec): fix (cq) and (cp) together on ONE small branch from main, with its own TEST, merged before the set build's Stage 2; the set branch (`claude/set-build-cf`) takes it from main afterwards. Plan first; code only on Ray's go-ahead. Branch name when built: `claude/silent-loss-cq-cp`.
+Written 3 Dec 2026 on main `cb04b4f` (app.html as LIVE Build 138, `9795f51`). Ray's decision (3 Dec): fix (cq) and (cp) together on ONE small branch from main, with its own TEST, merged before the set build's Stage 2; the set branch (`claude/set-build-cf`) takes it from main afterwards. Plan first; code only on Ray's go-ahead. Branch: `claude/silent-loss-cq-cp`.
+
+Status (3 Dec 2026): Ray's answers Q1 yes, Q2 yes, Q3 wait ("Preparing the receipt…"), Q4 go-ahead. BUILT: code `6c39e7d`; gate 5395 passed, 3 failed (only the 3 accepted Chromium "flow-start" checks), 0 page errors, 117 suites; NOT merged, waiting on Ray's device TEST (steps below). Write-ups: docs/ref/ADD_SET.md "Silent losses fixed" and docs/ref/SAVE_AND_RECEIPTS.md "A save waits for a receipt still being prepared". One change from the plan: Edit Coin / Edit Set's Save is live while a receipt is being prepared (it counts as a pick), found when the test's Save tap did nothing because the button was still dimmed.
 
 ## What is wrong (both reproduced headless on Build 138; detail in docs/SET_BUILD_PLAN_2026-11.md "Revision 2", on the set branch)
 
