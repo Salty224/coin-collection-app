@@ -23077,6 +23077,12 @@
 
     document.getElementById("browseEditSaveBtn").addEventListener("click", () => {
       if (!currentBrowseCoin) return;
+      // (cp) A receipt still being prepared is waited for, then Save runs.
+      if (receiptWrapsPending()) {
+        const btn = document.getElementById("browseEditSaveBtn");
+        awaitReceiptWraps(btn).then(() => btn.click());
+        return;
+      }
       // Nothing differs from the loaded form: no write at all (no
       // LastModified stamp, no Reviewed blanking).
       if (!unsavedEditsForView()) { showToast(SAVE_CLEAN_TEXT); refreshEditSaveState(); return; }
@@ -23577,6 +23583,12 @@
 
     document.getElementById("browseEditSetSaveBtn").addEventListener("click", () => {
       if (!currentBrowseCoin) return;
+      // (cp) A receipt still being prepared is waited for, then Save runs.
+      if (receiptWrapsPending()) {
+        const btn = document.getElementById("browseEditSetSaveBtn");
+        awaitReceiptWraps(btn).then(() => btn.click());
+        return;
+      }
       // Nothing differs from the form as opened: nothing to save.
       if (!unsavedEditsForView()) { showToast(SAVE_CLEAN_TEXT); refreshEditSaveState(); return; }
       const coin = currentBrowseCoin;
@@ -29291,6 +29303,72 @@
     });
   }
 
+  // ------------------------------------------------------------------
+  // (cp, 3 Dec 2026) A receipt PHOTO becomes the receipt only once it is
+  // wrapped into a PDF, which takes a moment after its preview shows. A Save
+  // (or Add Set's Reserve) tapped in between used to go ahead without it,
+  // saying nothing (AY-00761). Now each slot records its wrap in progress
+  // (receiptWrapsInFlight, keyed by the slot's preview id), the slot says
+  // "Preparing the receipt…", every save that can carry a receipt waits for
+  // it first (awaitReceiptWraps), the leave guard counts it, and a wrap that
+  // ends after its slot was reset (the form left, another record opened, a
+  // Binder pick) is dropped, never attached to anything.
+  // ------------------------------------------------------------------
+  const RECEIPT_PREPARING_TEXT = "Preparing the receipt…";
+  const receiptWrapsInFlight = new Map(); // preview id -> { token, promise }
+  let receiptWrapSeq = 0;
+  let receiptWrapDelayForTest = 0;
+  function __setReceiptWrapDelayForTest(ms) { receiptWrapDelayForTest = ms || 0; } // test-only seam
+  // Clears the slot's status line only while it still says "Preparing…"
+  // (a held pick has since put its own "Not saved yet" there).
+  function clearReceiptPreparingState(previewId) {
+    const preview = document.getElementById(previewId);
+    const box = preview && (preview.closest(".photo-box") || preview.parentElement);
+    const note = box && box.querySelector(".receipt-upload-state");
+    if (note && note.textContent === RECEIPT_PREPARING_TEXT) showReceiptUploadState(previewId, "", false, null);
+  }
+  function beginReceiptWrap(previewId) {
+    const token = ++receiptWrapSeq;
+    let resolve;
+    const promise = new Promise(r => { resolve = r; });
+    receiptWrapsInFlight.set(previewId, { token, promise });
+    showReceiptUploadState(previewId, RECEIPT_PREPARING_TEXT, false, null);
+    if (typeof refreshEditSaveState === "function") refreshEditSaveState(); // Save counts it now
+    return {
+      // Still this slot's latest pick, and the slot not reset meanwhile.
+      current: () => { const w = receiptWrapsInFlight.get(previewId); return !!w && w.token === token; },
+      end: () => {
+        const w = receiptWrapsInFlight.get(previewId);
+        if (w && w.token === token) {
+          receiptWrapsInFlight.delete(previewId);
+          clearReceiptPreparingState(previewId);
+        }
+        resolve();
+        if (typeof refreshEditSaveState === "function") refreshEditSaveState();
+      }
+    };
+  }
+  // The slot was reset: its wrap in progress, if any, is dropped when it ends.
+  function cancelReceiptWrap(previewId) {
+    if (!receiptWrapsInFlight.has(previewId)) return;
+    receiptWrapsInFlight.delete(previewId);
+    clearReceiptPreparingState(previewId);
+  }
+  function cancelAllReceiptWraps() { [...receiptWrapsInFlight.keys()].forEach(cancelReceiptWrap); }
+  function receiptWrapsPending() { return receiptWrapsInFlight.size > 0; }
+  // Waits until no receipt is being prepared; the button (if given) says so
+  // meanwhile. A pick made during the wait is waited for too.
+  async function awaitReceiptWraps(btn) {
+    if (!receiptWrapsInFlight.size) return;
+    const label = btn ? btn.innerHTML : "";
+    if (btn) { btn.disabled = true; btn.innerHTML = '<span class="btn-spin-disc" aria-hidden="true">🪙</span><span>' + RECEIPT_PREPARING_TEXT + '</span>'; }
+    try {
+      while (receiptWrapsInFlight.size) await Promise.all([...receiptWrapsInFlight.values()].map(w => w.promise));
+    } finally {
+      if (btn) { btn.disabled = false; btn.innerHTML = label; }
+    }
+  }
+
   // The one entry point every Receipt slot's capture handler calls. Returns
   // { blob, filename } — blob is always a PDF (either freshly wrapped, or
   // the original file passed through unchanged when it already was one).
@@ -29306,6 +29384,7 @@
       // filename and de-duplicates to one ReceiptID and one stored file.
       return { blob: file, filename: baseName + ".pdf", sourceWasPdf: true };
     }
+    if (receiptWrapDelayForTest) await new Promise(r => setTimeout(r, receiptWrapDelayForTest));
     const blob = await wrapImageFileAsPdf(file);
     return { blob, filename: baseName + ".pdf", sourceWasPdf: false };
   }
@@ -29844,6 +29923,7 @@
   // record left in it — preview, prepared file, any pending pick, and the
   // status line — then shows the receipt on file.
   function prepareReceiptSlotForRecord(previewId, placeholderId, collectionId) {
+    cancelReceiptWrap(previewId); // (cp) another record: an earlier pick still wrapping attaches to nothing
     delete receiptFiles[previewId];
     registerReceiptCommitTarget(previewId, () => collectionId);
     delete pendingReceipts[collectionId]; // a fresh form shows what is on the sheet
@@ -31970,6 +32050,7 @@
         if (screen === "editcoin") browseEditTouchedFields.clear();
         else editSetOpenedFields = editSetFieldValues();
         discardUnsavedPhotoEdits(id);
+        cancelAllReceiptWraps(); // (cp) a receipt still being prepared goes with the rest
       };
     } else if (screen === "managephotos") {
       id = managePhotosCtx ? managePhotosCtx.id : "";
@@ -31987,6 +32068,8 @@
       if (editingCoinDraftId && editDraftFiles && editDraftFiles.firstSave && !editDraftFiles.firstSave.recorded) c.fields = Math.max(c.fields, 1);
       discard = () => { resetAddCoinForm(); clearCoinDraftEditContext(); };
     }
+    // (cp) A receipt still being prepared is a pick that is not saved yet.
+    if (screen !== "managephotos" && receiptWrapsPending()) c.receipts = Math.max(c.receipts, 1);
     if (!c.fields && !c.labels && !c.photos && !c.receipts) return null;
     return { screen, id, counts: c, text: unsavedEditsCountText(c), discard };
   }
@@ -33321,11 +33404,30 @@
     });
   }
 
+  // (cq) ✕ on a photo that has never been saved anywhere (Add Set's photos
+  // before the start, a draft's session-only photo): nothing is written, so
+  // say so, and ask first.
+  function confirmRemoveUnsavedPhoto(label, onRemove) {
+    showWriteGuard({
+      title: "Remove photo?",
+      bodyHtml: "<p>Remove <strong>" + escapeHtmlText(label) + "</strong>?</p>" +
+        "<p>It hasn't been saved yet, so taking it off writes nothing.</p>",
+      buttons: [{ label: "Cancel" }, { label: "Remove", primary: true, onClick: () => { onRemove(); showToast("Removed."); } }]
+    });
+  }
+
   function confirmRemoveGalleryPhoto(targetId, entry, onRemoved, rerender) {
     const def = galleryTypeDef(entry && entry.type);
     const label = (def && def.label) || "this photo";
     if (entry && photoCommitTargetId(targetId)) {
       confirmRemovePendingPhoto(targetId, entry, rerender || onRemoved);
+      return;
+    }
+    // (cq) A record that is not on All (Add Set before its start, a Set
+    // draft): there is no Photos row to detach. It used to ask about
+    // detaching a row and then say "Photos row detached".
+    if (entry && !photoCommitTargetId(targetId) && !entry.stored && !entry.storedFilename) {
+      confirmRemoveUnsavedPhoto(label, () => { if (onRemoved) onRemoved(); });
       return;
     }
     const body = "<p>Remove <strong>" + escapeHtmlText(label) + "</strong> from this record?</p>" +
@@ -33831,6 +33933,7 @@
         onChange: () => {
           renderSubGroupPhotoSheet();
           updateSubGroupPhotoChip(subGroupSheetId);
+          redrawAddSetDocsWidget(); // (cq)
         }
       }));
     });
@@ -33855,6 +33958,12 @@
   // ==================================================================
 
   const ADDSET_OGP_PAIR = ["ogp_obverse", "ogp_reverse"];
+
+  // (cq) Redraws Add Set's "Certificates & other documents" widget.
+  function redrawAddSetDocsWidget() {
+    const g = document.getElementById("addSetGallery");
+    if (g && g._galleryRender) g._galleryRender();
+  }
 
   function renderAddSetDocs() {
     const host = document.getElementById("addSetDocsSlots");
@@ -33886,6 +33995,7 @@
               addSetPhotoFiles["whole"] = newEntry ? (newEntry.blob || null) : null;
             }
             renderAddSetDocs();
+            redrawAddSetDocsWidget(); // (cq) one picture in both places
           }
         }));
       });
@@ -34650,11 +34760,17 @@
       const id = getTargetId();
       const list = id ? galleryFor(id) : [];
       grid.innerHTML = "";
-      list.forEach((entry, index) => {
+      list.forEach((entry) => {
         const def = galleryTypeDef(entry.type);
         // Flip sources live in the same gallery array but are managed by the
         // dedicated obverse/reverse slots above — don't show/remove them here.
         if (def && def.flipSource) return;
+        // (cq, 3 Dec 2026) With opts.types the widget shows ONLY the types it
+        // adds. Add Set's used to list the Package and Whole set pairs too
+        // (the Whole set as "Sub-group — front / back"), and a ✕ there took
+        // the Whole set pair off while its slots above still showed it
+        // (AY-00761). Those pairs live in their own slots only.
+        if (allowedTypes && allowedTypes.indexOf(entry.type) === -1) return;
         const thumb = document.createElement("div");
         thumb.className = "gc-thumb";
         const canRemove = true;
@@ -34664,9 +34780,16 @@
           <div class="gc-type">${def ? def.label : entry.type}</div>
           <input type="text" class="gc-caption" placeholder="Caption…" value="${(entry.caption || "").replace(/"/g, "&quot;")}">
         `;
+        // (cq) ✕ asks first, then takes off THIS photo, looked up at the tap
+        // (it used to remove whatever sat at the position the photo had at
+        // the last redraw, which after a change elsewhere was another photo).
         if (canRemove) thumb.querySelector(".gc-remove").addEventListener("click", () => {
-          removeGalleryEntry(id, index);
-          render();
+          confirmRemoveUnsavedPhoto(def ? def.label : "this photo", () => {
+            const at = galleryFor(id).indexOf(entry);
+            if (at !== -1) removeGalleryEntry(id, at);
+            render();
+            if (opts.onChange) opts.onChange();
+          });
         });
         thumb.querySelector(".gc-caption").addEventListener("input", (e) => { entry.caption = e.target.value; });
         grid.appendChild(thumb);
@@ -34706,7 +34829,7 @@
         return;
       }
       runCropPipeline(file, type, id, (entry) => {
-        addGalleryEntryAndCommit(id, entry, render);
+        addGalleryEntryAndCommit(id, entry, () => { render(); if (opts.onChange) opts.onChange(); });
       });
     };
     camInput.addEventListener("change", () => handleAdd(camInput, false));
@@ -35959,21 +36082,29 @@
         // sideways). The preview stays a photo — auto-PDF-wrapping is a
         // storage-format change, not a UI change, so what's shown here is
         // unaffected by it.
+        const wrap = beginReceiptWrap(previewId); // (cp)
+        try {
         const orientedCanvas = await loadOrientedImageCanvas(file);
+        if (!wrap.current()) return; // the slot was reset meanwhile: drop this pick
         showReceiptImagePreview(previewId, placeholderId, orientedCanvas.toDataURL("image/jpeg", 0.92));
         // The actual file that would be stored: the ORIGINAL raw file (not
         // the re-encoded preview above) wrapped losslessly into a PDF. A
         // wrap failure must never break the preview that already succeeded.
         try {
-          receiptFiles[previewId] = await prepareReceiptFile(file);
+          const prepared = await prepareReceiptFile(file);
+          if (!wrap.current()) return; // (cp) the slot was reset meanwhile: attach to nothing
+          receiptFiles[previewId] = prepared;
           if (previewId === "receiptPreview") addCoinReceiptFilePicked(); // replaces a Binder pick
           holdPendingReceipt(previewId); // Edit Coin / Edit Set: held until Save (task x)
           refreshEditSaveState();
         } catch (e) {
           console.warn("Receipt PDF wrap failed for " + previewId + ":", e);
+          if (!wrap.current()) return;
           delete receiptFiles[previewId];
           repaintReceiptSlot(previewId); // an Edit Coin / Edit Set slot goes back to what it held (no-op elsewhere)
+          showToast("The receipt photo couldn't be turned into a PDF, so it is not attached. Pick it again.");
         }
+        } finally { wrap.end(); }
       }
     }
     cameraInput.addEventListener("change", () => {
@@ -37849,6 +37980,11 @@
     if (view && view.classList.contains("active")) navigate("dashboard");
   }
   function saveAddCoinForm(destination) {
+    // (cp) A receipt still being prepared is waited for, then the save runs.
+    if (receiptWrapsPending()) {
+      return awaitReceiptWraps(document.getElementById(destination === "database" ? "saveToDatabaseBtn" : "saveToStagingBtn"))
+        .then(() => saveAddCoinForm(destination));
+    }
     // A Staging-draft edit with nothing changed writes nothing: no upload,
     // no coin.json rewrite, no editedDate (task z).
     if (editingCoinDraftId && !unsavedEditsForView()) {
@@ -38434,6 +38570,7 @@
     // --- Photos
     resetReceiptSlot("receiptPreview", "receiptPlaceholder");
     delete galleryStore[ADDCOIN_GALLERY_ID];
+    cancelReceiptWrap("receiptPreview"); // (cp)
     delete receiptFiles["receiptPreview"];
     addCoinBinderPick = false;
     repaintAddCoinReceiptSlot();
@@ -40471,23 +40608,31 @@
         });
         return;
       }
-      const canvas = await loadOrientedImageCanvas(file);
+      // (cp) A receipt photo counts from the pick: Reserve waits for its wrap.
       if (isReceipt) {
-        showReceiptImagePreview(previewId, null, canvas.toDataURL("image/jpeg", 0.9));
+        const wrap = beginReceiptWrap(previewId);
         try {
-          const prepared = await prepareReceiptFile(file);
-          addSetPhotoFiles[key] = prepared.blob;
-          addSetPhotoFilenames[key] = prepared.filename;
-        } catch (e) {
-          console.warn("Receipt PDF wrap failed for Add Set:", e);
-          addSetPhotoFiles[key] = file; // fall back to the raw photo rather than losing the capture entirely
-          addSetPhotoFilenames[key] = "receipt.jpg";
-        }
-      } else {
-        addSetPhotoFiles[key] = file;
-        preview.src = canvas.toDataURL("image/jpeg", 0.9);
-        preview.style.display = "block";
+          const canvas = await loadOrientedImageCanvas(file);
+          if (!wrap.current()) return; // reset meanwhile (a Binder pick, a fresh Add Set)
+          showReceiptImagePreview(previewId, null, canvas.toDataURL("image/jpeg", 0.9));
+          try {
+            const prepared = await prepareReceiptFile(file);
+            if (!wrap.current()) return;
+            addSetPhotoFiles[key] = prepared.blob;
+            addSetPhotoFilenames[key] = prepared.filename;
+          } catch (e) {
+            console.warn("Receipt PDF wrap failed for Add Set:", e);
+            if (!wrap.current()) return;
+            addSetPhotoFiles[key] = file; // fall back to the raw photo rather than losing the capture entirely
+            addSetPhotoFilenames[key] = "receipt.jpg";
+          }
+        } finally { wrap.end(); }
+        return;
       }
+      const canvas = await loadOrientedImageCanvas(file);
+      addSetPhotoFiles[key] = file;
+      preview.src = canvas.toDataURL("image/jpeg", 0.9);
+      preview.style.display = "block";
     }
     cam.addEventListener("change", () => { if (cam.files[0]) handle(cam.files[0]); });
     lib.addEventListener("change", () => { if (lib.files[0]) handle(lib.files[0]); });
@@ -40496,6 +40641,7 @@
   function addSetClearPhoto(key, previewId) {
     addSetPhotoFiles[key] = null;
     if (key === "receipt") {
+      cancelReceiptWrap(previewId); // (cp) a wrap in progress is dropped, not attached later
       addSetPhotoFilenames.receipt = "receipt.pdf"; // back to default, no stale filename from a prior pick
       addSetReceiptBinder = false;
       const bb = document.getElementById("addSetReceiptBinderBtn");
@@ -40559,6 +40705,10 @@
     // Open-ended COA / other Set-level photos. Targets the resumed draft's own
     // CollectionID when resuming, else the temp key.
     initGalleryCapture("addSetGallery", addSetGalleryTargetId, "set", {
+      // (cq) Only what this section adds: the Package, Whole set and
+      // sub-group pairs have their own slots and are never listed here.
+      types: ["coa", "other"],
+      onChange: () => renderAddSetDocs(),
       title: "Certificates &amp; other documents",
       description: "COA pages (add as many as the certificate has) and any other Set-level photo. Each is cropped to remove background before it's saved."
     });
@@ -40740,8 +40890,17 @@
       // Removes ONLY this sub-group's own obverse/reverse pair — never the
       // photos of coins captured under it (those live in each child coin's
       // own gallery; see removeSubGroupPhotos).
-      removeSubGroupPhotos(addSetGalleryTargetId(), sgId);
-      row.remove();
+      const remove = () => { removeSubGroupPhotos(addSetGalleryTargetId(), sgId); row.remove(); redrawAddSetDocsWidget(); };
+      // (cq, Ray's Q2) A sub-group with photos asks first: they go with it.
+      const n = galleryEntriesForSubGroup(addSetGalleryTargetId(), sgId).length;
+      if (!n) { remove(); return; }
+      const name = row.querySelector(".sg-name").value.trim() || "this sub-group";
+      showWriteGuard({
+        title: "Remove sub-group?",
+        bodyHtml: "<p>Remove <strong>" + escapeHtmlText(name) + "</strong> and its " + n + " photo" + (n === 1 ? "" : "s") + "?</p>" +
+          "<p>They haven't been saved yet, so nothing is written; they go with it.</p>",
+        buttons: [{ label: "Cancel" }, { label: "Remove", primary: true, onClick: remove }]
+      });
     });
     row.querySelector(".sg-photos-btn").addEventListener("click", () => openSubGroupPhotoSheet(sgId));
     container.appendChild(row);
@@ -41117,6 +41276,8 @@
   // (F-1, Build 3 TEST round) Add Set's saves are in Docket > About's save
   // log like every other save; the outcome says what landed.
   function startSetCapture() {
+    // (cp) Reserve waits for a receipt still being prepared (AY-00761 lost one).
+    if (receiptWrapsPending()) return awaitReceiptWraps(document.getElementById("addSetStartBtn")).then(() => startSetCapture());
     const resuming = currentSetDraft ? currentSetDraft.collectionID : "";
     const pendingId = addSetUnfinishedStart ? addSetUnfinishedStart.id : "";
     return withSaveTiming(resuming ? "Add Set: save Step 1 of " + resuming
