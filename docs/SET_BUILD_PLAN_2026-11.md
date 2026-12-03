@@ -52,7 +52,7 @@ New questions (recommendation in brackets):
 
 Ray's answers to R1-R8 (30 Nov 2026): R1 yes, plus a `CoinID` column on DB_SetComposition (appended after Status, column I; Copilot fills a Set's rows just before Ray adds that Set; the app reads it first when filled; a Qty 2 slot's coins share it); R2 yes; R3 yes (the odd rows on BACKLOG (cm)); R4 yes; R5 yes (replaces Q6 for the parent); R6 yes; R7 yes; R8 as proposed (Ray's eBay form is "ebay/name"; the app never rewrites existing values; Ray has Copilot clean up the links and spellings). The Copilot_Rules B7, B8, B10, B11 changes are Ray's action after the merge. Go-ahead: build Stage 1 on one branch, one full gate, push, stop for TEST 1, no merge.
 
-Status (3 Dec 2026): Revision 2 added (AY-00761 investigation; Stage 2 gains S2-1 to S2-4; FaceValue rule); TEST 1 has 3 new steps (10-12). Earlier status (30 Nov 2026): Stage 1 BUILT on `claude/set-build-cf`, waiting on Ray's TEST 1 (write-up and TEST steps: docs/ref/ADD_SET.md "Set build, Stage 1"). Stage 2 not started; it starts only after Ray's TEST 1 results.
+Status (3 Dec 2026, later): Revision 3 added (Ray's decisions D1-D8; Stage 2 gains S2-7, subsets; TEST 2 steps 17-21; questions S-Q1 to S-Q6). Revision 2 added (AY-00761 investigation; Stage 2 gains S2-1 to S2-4; FaceValue rule); TEST 1 has 3 new steps (10-12). Earlier status (30 Nov 2026): Stage 1 BUILT on `claude/set-build-cf`, waiting on Ray's TEST 1 (write-up and TEST steps: docs/ref/ADD_SET.md "Set build, Stage 1"). Stage 2 not started; it starts only after Ray's TEST 1 results.
 
 Ray's answers to the Stage 1 report (30 Nov 2026): Q1 yes: the 3 Chromium "flow-start" failures (verify_addcoin_shared_photos CR4-child-edit, CR4-child-manage, DK6: this container's Chromium reports justify-content "flow-start" for the COA strip; they fail the same on unchanged main) are accepted, ONLY those 3, and every gate report names them; any other failure is a real failure; the check is never loosened; BACKLOG (cn) rechecks that assertion on another browser. Q2 yes: Ray runs TEST 1, with a step added for a Qty 2 slot (step 9 in ADD_SET.md). Corrections: BACKLOG (cm) mostly done by Copilot on 29 Nov (marked there); _Testing's workbook may predate 21 Nov and lack DB_SetComposition rows 2311-2313, so a TEST 1 step 1 with no coin list is the data, not the code.
 
@@ -98,6 +98,34 @@ FaceValue rule (Ray, 3 Dec 2026; Copilot_Rules B8 says it): a Set's parent row c
 - Where All.FaceValue is read (3 Dec, `cb9730f`): `mapWorkbookRowToCoin` (`faceValue`) feeds `coinValueFigure` (a row's own figure: Value floored at face, else melt, else face), used per row by the Browse / Sets / Rolls cards and Set child rows (`compactValueText`), the detail Overview value, the screen-reader line and the share text, the melt-date note, the Ledger coin search, and the Rolls sort by value. Aggregates: `ledgerValueTotals` (the Ledger's Valued, Melt and Net tiles and the "at face only" line) sums EVERY owned row, parents and children alike, so an intact Set's parent and its children both count: face for rows with no Value and no melt, and also Value / melt (a parent's recorded Value plus its children's Value or melt). The Stats per-denomination bars leave parents out (Denomination "Multiple" is not in their list) and so count children only; the Ledger metal views leave Sets out. `valueWithFaceFloor` has no caller. The Set Details "Face Value" fact reads demo data only (`setFactsFor`). No export reads it. Writers: `coinDraftToAllValues` (FaceValue from the Denomination code).
 - Stage 2 writes: the parent's FaceValue from DB_Sets (blank with no match, Q8); each child's from its own Denomination (`faceValueForDenomCode`, as Promote does).
 - Stage 2 counts (Ray to confirm; it touches the Ledger, outside the original scope): `ledgerValueTotals` counts an intact Set once, by its parent: a child whose OriginSetID names an owned parent on All is left out of the Valued / Melt / Net tiles and the face line (the Item count stays as it is unless Ray says). Recommend Stage 2, since the set build is what makes these rows.
+
+## Revision 3: Ray's decisions of 3 Dec 2026 (still plan only for Stage 2)
+
+Ray's answers (3 Dec): Q1 cause confirmed. He took 6 photos in Add Set: the whole set's front and back, and front and back for two subsets. With "Track coins individually" OFF there was nowhere for the subset photos, so they replaced earlier ones in the same slots; he then ✕'d the two "Sub-group" thumbnails under "Certificates & other documents", believing they were the subset photos: they were the Whole set pair. Cause: (cq) plus the "Sub-group" label.
+Decided:
+- D1 (cq) + (cp) on one small fix branch from main, its own TEST, merged BEFORE Stage 2; this branch merges main afterwards. Plan: docs/FIX_PLAN_CQ_CP_2026-12.md (on main).
+- D2 Until then Ray avoids ✕ under "Certificates & other documents" and waits a few seconds after picking a receipt.
+- D3 (Stage 2, S2-3) The Whole set pair is named `{id}_set_front.jpg` / `{id}_set_back.jpg`, new files only; PhotoType stays SubGroup_Obverse / SubGroup_Reverse with SubGroupID blank.
+- D4 (Stage 2, new S2-7) Subsets: a Set holds one front / back pair per subset, alongside the Whole set pair, WHETHER OR NOT coins are tracked individually; each subset has a name (e.g. "Philadelphia"). Design below.
+- D5 (Stage 2) The Ledger counts an intact Set once, by its parent: Valued, Melt, Net and the "at face only" line; item counts unchanged.
+- D6 (Stage 2, S2-6) At promotion, a subset's name is written into its Photos rows' Label when the Label is blank.
+- D7 (Stage 2, S2-5) A Set's Details photo uses contain in the same 280 px box.
+- D8 Copilot_Rules A11: Ray rewords its reason with Copilot, using the proposed text (docs/ref/WORKBOOK.md).
+
+S2-7 design (D4):
+- Step 1: a "Subsets" section that is ALWAYS shown, no longer inside the "Track coins individually" fields. Each row: the subset's name, its 📷 (one Front / Back pair, the sub-group sheet as today) and ✕. With "Track coins individually" ON the row also has its expected coin count, and coins are assigned to subsets as today; OFF, there is no count.
+- Data unchanged in shape: set.json `subGroups` [{ id, name, expectedCount }] (expectedCount 0 when not tracked); photos stay types `subgroup_obverse` / `subgroup_reverse` with `subGroupId` `sg1`, `sg2` …; the Whole set pair keeps the default sub-group (blank SubGroupID on Photos).
+- A subset with photos needs a name: Reserve / Save refuses and names the row ("Name subset 2"); today a nameless row is dropped from set.json while its photos are still saved under an id nothing names.
+- Promotion: SubGroup_Obverse / SubGroup_Reverse rows with SubGroupID `sgN` and Label = the subset's name when blank (D6).
+- Display (S2-6): a subset photo reads "Philadelphia — front"; the Whole set pair "Whole set — front / back". Manage Photos and Edit Set on a promoted Set name subsets from their rows' Label (today they show "sg1").
+- File names for new subset photos (S-Q2): `{id}_sg1_front.jpg` / `{id}_sg1_back.jpg`.
+Questions this raises (recommendation in brackets):
+- S-Q1 On screens, call them "Subsets" (Ray's word) instead of "Sub-groups"; data names unchanged (set.json `subGroups`, PhotoType SubGroup_*). [yes]
+- S-Q2 New subset photo files named `{id}_sg1_front.jpg` / `{id}_sg1_back.jpg` (the id, not the name, so a rename never renames a file). [yes]
+- S-Q3 A subset with photos but no name refuses the save and says which row. [yes]
+- S-Q4 Adding a NEW subset (with photos) to a Set already on All, through Edit Set / Manage Photos: not in Stage 2. [later; backlog]
+- S-Q5 With coins tracked, a subset's coin count is optional (blank or 0 = photos only, no coins in it). [yes]
+- S-Q6 A subset photo whose Label Ray typed keeps it at promotion (the name goes in only when blank). [yes, as D6 says]
 
 ## 1. What Add Set's flow becomes, screen by screen
 
@@ -250,6 +278,11 @@ TEST 2 (Stage 2):
 14. Docket > Check files and rows afterwards: nothing new.
 15. (Revision 2, item 7) A Set's Details page shows its Whole set front WHOLE, not cropped to a square (a wide photo keeps its top and bottom); tap opens it full size; with no Whole set photo, the Package front, whole.
 16. (Revision 2, item 8) The Whole set photos are labelled "Whole set — front / back" on Details' Photos strip, in the viewer and on Manage Photos (a sub-group's by its name); Photos rows keep PhotoType SubGroup_Obverse / SubGroup_Reverse with SubGroupID blank for the whole set.
+17. (Revision 3, D4) Track OFF: two named subsets ("Philadelphia", "Denver"), each with Front and Back, plus the Whole set pair: set.json lists 6 photos; after Finish, Photos rows: the Whole set pair SubGroupID blank, files `{id}_set_front.jpg` / `{id}_set_back.jpg`; the subsets SubGroupID sg1 / sg2, Label "Philadelphia" / "Denver", files `{id}_sg1_front.jpg` …; Details and Manage Photos read "Philadelphia — front" etc.
+18. (D4) Track ON: the same, plus coins assigned to each subset; a subset with a count of 0 holds photos only.
+19. (D4, S-Q3) A subset row with photos and no name: Reserve refuses and names the row.
+20. (D5) The Ledger on a Set whose parent has a Value and whose children have Values or melt: the Set counts once, by its parent, in Valued, Melt, Net and the face line; the item count is unchanged.
+21. (D6, S-Q6) A subset photo whose Label was typed keeps that Label after Finish.
 After merge and the LIVE deploy: the first real Set on LIVE with the save log Copy.
 
 ## 9. Overlap with (r) and later builds
