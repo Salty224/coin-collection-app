@@ -52,7 +52,7 @@ New questions (recommendation in brackets):
 
 Ray's answers to R1-R8 (30 Nov 2026): R1 yes, plus a `CoinID` column on DB_SetComposition (appended after Status, column I; Copilot fills a Set's rows just before Ray adds that Set; the app reads it first when filled; a Qty 2 slot's coins share it); R2 yes; R3 yes (the odd rows on BACKLOG (cm)); R4 yes; R5 yes (replaces Q6 for the parent); R6 yes; R7 yes; R8 as proposed (Ray's eBay form is "ebay/name"; the app never rewrites existing values; Ray has Copilot clean up the links and spellings). The Copilot_Rules B7, B8, B10, B11 changes are Ray's action after the merge. Go-ahead: build Stage 1 on one branch, one full gate, push, stop for TEST 1, no merge.
 
-Status (3 Dec 2026, later): Revision 3 added (Ray's decisions D1-D8; Stage 2 gains S2-7, subsets; TEST 2 steps 17-21; questions S-Q1 to S-Q6). Revision 2 added (AY-00761 investigation; Stage 2 gains S2-1 to S2-4; FaceValue rule); TEST 1 has 3 new steps (10-12). Earlier status (30 Nov 2026): Stage 1 BUILT on `claude/set-build-cf`, waiting on Ray's TEST 1 (write-up and TEST steps: docs/ref/ADD_SET.md "Set build, Stage 1"). Stage 2 not started; it starts only after Ray's TEST 1 results.
+Status (5 Dec 2026): this branch merged main (with the (cq) + (cp) fix, merged 5 Dec after Ray's TEST); Ray's 5 Dec notes added as S2-8 and S2-9. Status (3 Dec 2026, later): Revision 3 added (Ray's decisions D1-D8; Stage 2 gains S2-7, subsets; TEST 2 steps 17-21; questions S-Q1 to S-Q6). Revision 2 added (AY-00761 investigation; Stage 2 gains S2-1 to S2-4; FaceValue rule); TEST 1 has 3 new steps (10-12). Earlier status (30 Nov 2026): Stage 1 BUILT on `claude/set-build-cf`, waiting on Ray's TEST 1 (write-up and TEST steps: docs/ref/ADD_SET.md "Set build, Stage 1"). Stage 2 not started; it starts only after Ray's TEST 1 results.
 
 Ray's answers to the Stage 1 report (30 Nov 2026): Q1 yes: the 3 Chromium "flow-start" failures (verify_addcoin_shared_photos CR4-child-edit, CR4-child-manage, DK6: this container's Chromium reports justify-content "flow-start" for the COA strip; they fail the same on unchanged main) are accepted, ONLY those 3, and every gate report names them; any other failure is a real failure; the check is never loosened; BACKLOG (cn) rechecks that assertion on another browser. Q2 yes: Ray runs TEST 1, with a step added for a Qty 2 slot (step 9 in ADD_SET.md). Corrections: BACKLOG (cm) mostly done by Copilot on 29 Nov (marked there); _Testing's workbook may predate 21 Nov and lack DB_SetComposition rows 2311-2313, so a TEST 1 step 1 with no coin list is the data, not the code.
 
@@ -111,6 +111,11 @@ Decided:
 - D6 (Stage 2, S2-6) At promotion, a subset's name is written into its Photos rows' Label when the Label is blank.
 - D7 (Stage 2, S2-5) A Set's Details photo uses contain in the same 280 px box.
 - D8 Copilot_Rules A11: Ray rewords its reason with Copilot, using the proposed text (docs/ref/WORKBOOK.md).
+
+Ray's notes of 5 Dec 2026 (from the (cq) + (cp) TEST; recorded, Stage 2):
+- S2-8 A Set's receipt gets its FINAL name when it is saved to Staging, not only at promotion: `{CollectionID}_receipt.pdf`, or `Seller_YYYY-MM-DD_receipt.pdf` for an order with other items (Q11's choice on the slot). Today it keeps the picked file's own name in Staging (e.g. `Screenshot_…_Chrome.pdf`) and set.json names that.
+- S2-9 Add Set's "Whole set — front & back" note says "each sub-group has its own photos on its row above"; with Track OFF there are no sub-group rows. Reword it with the Subsets work (S2-7), where the Subsets section is always shown.
+- (Backlog, not Stage 2: BACKLOG (cs), Edit Coin's receipt under Photos vs Purchase Details elsewhere.)
 
 S2-7 design (D4):
 - Step 1: a "Subsets" section that is ALWAYS shown, no longer inside the "Track coins individually" fields. Each row: the subset's name, its 📷 (one Front / Back pair, the sub-group sheet as today) and ✕. With "Track coins individually" ON the row also has its expected coin count, and coins are assigned to subsets as today; OFF, there is no count.
