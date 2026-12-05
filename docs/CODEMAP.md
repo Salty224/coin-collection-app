@@ -1,6 +1,6 @@
 # Code map: app.html, function -> line (generated)
 
-`app.html` is 41,653 lines. Generated at Build 5's merge (29 Nov 2026, code `05de40c`, branch `claude/build5-promote-photo-save`; before that `2fa5ae8`, Build 4 F-1) by the script below; **line numbers drift with every code change**, so regenerate after each code merge (CLAUDE.md, end-of-work rule 5) and trust a grep over a stale number. Never read app.html whole: find the area here, then view only that range.
+`app.html` is 41,814 lines. Generated at the (cq) + (cp) merge (5 Dec 2026, code `6c39e7d`, branch `claude/silent-loss-cq-cp`; before that `05de40c`, Build 5) by the script below; **line numbers drift with every code change**, so regenerate after each code merge (CLAUDE.md, end-of-work rule 5) and trust a grep over a stale number. Never read app.html whole: find the area here, then view only that range.
 
 The function lists are hand-chosen (the functions the docs/ref/ files mention most, grouped by area) and kept by name; the script only refreshes the numbers and the region list. A renamed function is reported as MISSING: fix its name in this file.
 
@@ -59,45 +59,45 @@ L17849  SHARING
 L17882  DASHBOARD
 L21281  RECORD ACCORDIONS
 L21730  BROWSE DETAIL — EDIT
-L24094  ALBUMS
-L25557  WISHLIST
-L25723  NEEDS ATTENTION
-L26538  STAGING REVIEW — P
-L27618  STATS & VALUE
-L27742  LEDGER: MANUAL SPOT-PRICE UPDATE (R
-L28632  FORMER HOLDINGS
-L29093  RECEIPT
-L29326  COMMIT A CAPTURED RECEIPT
-L30179  PHOTO CROP ADJUSTER
-L30631  STAGE 1 — BACKGROUND CROP
-L31380  CROP PIPELINE ORCHESTRATOR
-L31467  COMMIT A CAPTURED PHOTO
-L31708  STORED PHOTOS IN THE CAPTURE UI
-L31795  PHOTO LABELS SAVE WITH SAVE CHANGES (O
-L32405  PHOTOS WAIT FOR SAVE (O
-L32853  CROP FROM AN UPLOADED PHOTO
-L33361  GALLERY CAPTURE WIDGET
-L33481  SUB-GROUP PHOTO SHEET
-L33508  DRAFT MODE (A
-L33839  ADD SET
-L33990  ADD SET STEP 2
-L34059  MANAGE PHOTOS
-L34722  GALLERY DISPLAY
-L34821  IN-APP MEDIA VIEWER
-L35790  FILES PICKER + PHOTO GUARD (A
-L35825  UNIFIED IMAGE CHOOSER (O
-L35892  PHOTO SLOTS
-L36019  ADD COIN
-L36051  GRADE PICKER
-L36120  DESCRIPTION AUTO-FILL
-L36640  DESCRIPTION CONSISTENCY GATE (A
-L36830  PCGS LABEL AUTO-POPULATE
-L37442  DIRECT-WRITE
-L37811  ADD COIN SAVE — P
-L38479  EDITING AN EXISTING STAGING DRAFT (P
-L38812  EDITING A STAGING DRAFT — PHOTOS AND THE RECEIPT (P
-L39693  YEAR PICKER
-L40145  ADD SET
+L24106  ALBUMS
+L25569  WISHLIST
+L25735  NEEDS ATTENTION
+L26550  STAGING REVIEW — P
+L27630  STATS & VALUE
+L27754  LEDGER: MANUAL SPOT-PRICE UPDATE (R
+L28644  FORMER HOLDINGS
+L29105  RECEIPT
+L29405  COMMIT A CAPTURED RECEIPT
+L30259  PHOTO CROP ADJUSTER
+L30711  STAGE 1 — BACKGROUND CROP
+L31460  CROP PIPELINE ORCHESTRATOR
+L31547  COMMIT A CAPTURED PHOTO
+L31788  STORED PHOTOS IN THE CAPTURE UI
+L31875  PHOTO LABELS SAVE WITH SAVE CHANGES (O
+L32488  PHOTOS WAIT FOR SAVE (O
+L32936  CROP FROM AN UPLOADED PHOTO
+L33463  GALLERY CAPTURE WIDGET
+L33583  SUB-GROUP PHOTO SHEET
+L33610  DRAFT MODE (A
+L33942  ADD SET
+L34100  ADD SET STEP 2
+L34169  MANAGE PHOTOS
+L34845  GALLERY DISPLAY
+L34944  IN-APP MEDIA VIEWER
+L35913  FILES PICKER + PHOTO GUARD (A
+L35948  UNIFIED IMAGE CHOOSER (O
+L36015  PHOTO SLOTS
+L36150  ADD COIN
+L36182  GRADE PICKER
+L36251  DESCRIPTION AUTO-FILL
+L36771  DESCRIPTION CONSISTENCY GATE (A
+L36961  PCGS LABEL AUTO-POPULATE
+L37573  DIRECT-WRITE
+L37942  ADD COIN SAVE — P
+L38616  EDITING AN EXISTING STAGING DRAFT (P
+L38949  EDITING A STAGING DRAFT — PHOTOS AND THE RECEIPT (P
+L39830  YEAR PICKER
+L40282  ADD SET
 <!-- regions:end -->
 
 ## Add Coin / Edit Coin forms
@@ -112,16 +112,16 @@ compositionLabelCandidates  L19278
 setFittedCornerText  L19298
 roundToCents  L22845
 valueWithFaceFloor  L22887
-refreshVarietyOptions  L36607
-applyDbCoinsRowToForm  L36931
-readAddCoinFormForDraft  L37667
+refreshVarietyOptions  L36738
+applyDbCoinsRowToForm  L37062
+readAddCoinFormForDraft  L37798
 refreshAddCoinCategoryUI  L17311
-addCoinDirectSaveGaps  L37477
-addCoinMatchResolved  L37510
-addCoinGateMessage  L37499
-saveCoinDraftEdit  L38128
-resetAddCoinForm  L38344
-applyCoinDraftToForm  L38635
+addCoinDirectSaveGaps  L37608
+addCoinMatchResolved  L37641
+addCoinGateMessage  L37630
+saveCoinDraftEdit  L38264
+resetAddCoinForm  L38480
+applyCoinDraftToForm  L38772
 
 ## Add Coin write layer, Staging drafts, Promote
 
@@ -131,22 +131,22 @@ writeCoinIdCell  L12402
 setDraftFolder  L14398
 coinDraftFolder  L14586
 setFlipPhotoUrl  L16553
-readBrowseEditForm  L23106
-checkDesignationReresolution  L23986
-collectionIdNumber  L26555
-renderStagingList  L26594
-promoteStagedCoin  L26914
-rejectStagedCoin  L27543
-findDbCoinsMatch  L36275
-isVarietyRecognized  L36634
-renderAmbiguousMatchList  L37058
-isConfidentMatch  L37483
+readBrowseEditForm  L23112
+checkDesignationReresolution  L23998
+collectionIdNumber  L26567
+renderStagingList  L26606
+promoteStagedCoin  L26926
+rejectStagedCoin  L27555
+findDbCoinsMatch  L36406
+isVarietyRecognized  L36765
+renderAmbiguousMatchList  L37189
+isConfidentMatch  L37614
 coinDraftPromoteGaps  L15312
 allRowHoldsCoinDraft  L15335
 coinOnLoadedAllSheet  L14778
 coinDraftStaleOnAll  L14790
-markCoinDraftAlreadyPromoted  L27078
-finishCoinDraftWrite  L26994
+markCoinDraftAlreadyPromoted  L27090
+finishCoinDraftWrite  L27006
 
 ## Add Set
 
@@ -154,18 +154,18 @@ getWriteToken  L10071
 reservationIdNumber  L14283
 addChildToSetDraft  L14511
 plannedPromotionMoves  L15876
-matchDbSetsByProductCode  L40236
-dbSetTypeName  L40254
-composeSetName  L40270
-categoryFromLineage  L40310
-readAddSetYear  L40784
-resumeSetDraftAtStep1  L40908
-startSetCapture  L41119
-allSubGroupsFull  L41270
-renderChildStep  L41276
-readChildFormValues  L41384
-restoreChildFormValues  L41399
-saveCurrentChild  L41447
+matchDbSetsByProductCode  L40373
+dbSetTypeName  L40391
+composeSetName  L40407
+categoryFromLineage  L40447
+readAddSetYear  L40943
+resumeSetDraftAtStep1  L41067
+startSetCapture  L41278
+allSubGroupsFull  L41431
+renderChildStep  L41437
+readChildFormValues  L41545
+restoreChildFormValues  L41560
+saveCurrentChild  L41608
 
 ## Albums
 
@@ -175,16 +175,16 @@ activeDbCoins  L9516
 activeAlbums  L9632
 setBrowseStepContext  L19760
 resolveCoinAlbumLink  L21119
-renderAlbumsList  L24317
-initAlbums  L24372
-computeAlbumPageRows  L24481
-openAlbumAtPage  L24640
-showAlbumDetail  L24725
-slotMintage  L24756
-formatAlbumMintage  L24777
-renderSlotCell  L24981
-turnAlbumPage  L25287
-renderAlbumBook  L25384
+renderAlbumsList  L24329
+initAlbums  L24384
+computeAlbumPageRows  L24493
+openAlbumAtPage  L24652
+showAlbumDetail  L24737
+slotMintage  L24768
+formatAlbumMintage  L24789
+renderSlotCell  L24993
+turnAlbumPage  L25299
+renderAlbumBook  L25396
 
 ## All-sheet write layer (Browse Edit, new rows, Set link, dates)
 headerMapFromTableHeader  L11579
@@ -211,7 +211,7 @@ writeRecordRow  L13160
 resolveStorageLocation  L14073
 showWriteGuard  L14100
 promoteCoinDraftToAllSheetUnlocked  L15381
-forceAddCoinDraft  L27203
+forceAddCoinDraft  L27215
 
 ## Auth, Graph reads, flags, OneDrive paths
 
@@ -246,7 +246,7 @@ renderDetailAccordions  L21354
 buildSetChildRow  L22023
 catalogFunFactFor  L22605
 formatCurrency  L22866
-renderStats  L28380
+renderStats  L28392
 
 ## Catalog, Sets tab, Rolls, live-nav data
 
@@ -265,27 +265,27 @@ applyRollsTabFilters  L20195
 resetBrowseFilters  L20252
 showBrowseTab  L20300
 detailTitleText  L20933
-ownedSetForSetId  L40388
-applyAddSetContext  L40996
+ownedSetForSetId  L40525
+applyAddSetContext  L41155
 
 ## CoinID matcher
 
 activeLookupGraders  L9517
-knownDbCoinsFinishValues  L23676
-dbCoinsCandidatesFor  L23691
-docketRecheckEntry  L25877
-runWithButtonPending  L26950
-promoteCoinDraft  L27148
-recheckCoinDraftMatch  L27362
-lookupDescriptionCandidates  L36182
-normField  L36253
-addCoinIdentityShape  L36292
-currentAddCoinMatchState  L36351
-checkDbCoinsMatch  L36377
-resolveAddCoinCatalogMatch  L36489
-parsePcgsLabel  L36860
-updateSaveConfidenceUI  L37531
-completeAddCoinSave  L37880
+knownDbCoinsFinishValues  L23688
+dbCoinsCandidatesFor  L23703
+docketRecheckEntry  L25889
+runWithButtonPending  L26962
+promoteCoinDraft  L27160
+recheckCoinDraftMatch  L27374
+lookupDescriptionCandidates  L36313
+normField  L36384
+addCoinIdentityShape  L36423
+currentAddCoinMatchState  L36482
+checkDbCoinsMatch  L36508
+resolveAddCoinCatalogMatch  L36620
+parsePcgsLabel  L36991
+updateSaveConfidenceUI  L37662
+completeAddCoinSave  L38016
 
 ## Dashboard, navigation, splash, startup
 
@@ -299,12 +299,12 @@ resetSpotlightTimer  L18927
 browseMetalTest  L19619
 sortRollRows  L20161
 rollsMetalTest  L20187
-armLeaveGuard  L32167
-mintMarkOtherSelected  L37211
-selectMintMarkOther  L37215
-buildSplashDiagnosticText  L39858
-runSplashConnect  L39895
-docketQueueReady  L39972
+armLeaveGuard  L32250
+mintMarkOtherSelected  L37342
+selectMintMarkOther  L37346
+buildSplashDiagnosticText  L39995
+runSplashConnect  L40032
+docketQueueReady  L40109
 
 ## Docket, Needs Attention, Staging Review
 
@@ -319,10 +319,10 @@ docketOpenEntries  L15809
 appendDocketEntry  L15819
 coinMissingPhoto  L19052
 wireStaticAccordionToggle  L22754
-performBrowseEditWrite  L23344
-renderNeedsAttentionHub  L26027
-appendDocketRows  L26435
-buildCoinRecordFromForm  L37643
+performBrowseEditWrite  L23350
+renderNeedsAttentionHub  L26039
+appendDocketRows  L26447
+buildCoinRecordFromForm  L37774
 
 ## Flip card and corner labels
 
@@ -341,7 +341,7 @@ renderBrowseGrid  L19762
 toggleBrowseDetailSide  L20748
 showBrowseDetail  L20941
 isSetRow  L21135
-escapeHtmlText  L29133
+escapeHtmlText  L29145
 
 ## Former Holdings and Purge
 
@@ -360,7 +360,7 @@ yearRowTestAgainst  L19955
 updateActiveYearFilterButtonUI  L19980
 applyAfterYearFilterChange  L19984
 browseStepListFallback  L20839
-renderFormerHoldings  L28750
+renderFormerHoldings  L28762
 
 ## Ledger, Stats, spot prices, Wishlist
 
@@ -368,9 +368,9 @@ statusSelectDisplayValue  L11288
 setSelectValuePreservingUnknown  L22203
 coinValueFigure  L22910
 ensureSpotPricesForMeltLabels  L22965
-loadSpotPrices  L27644
-renderSpotPrices  L27701
-refreshLedgerValueTiles  L28497
+loadSpotPrices  L27656
+renderSpotPrices  L27713
+refreshLedgerValueTiles  L28509
 
 ## Photos, crop, image chooser, receipts and the save-wait rules
 
@@ -380,16 +380,16 @@ seriesLabel  L18048
 sanitizeSeriesName  L18079
 referenceSeriesKey  L18083
 showBrowseEditSetView  L22627
-commitReceiptCapture  L29496
-photoCommitTargetId  L31495
-unsavedEditsForView  L31958
-refreshEditSaveState  L32105
-buildPhotoPairSlot  L33627
-manageOpenEndedBlock  L34187
-renderManagePhotos  L34366
-renderManagePhotosInto  L34383
-uploadCoinDraftPhotos  L37752
-uploadDraftPhoto  L41041
+commitReceiptCapture  L29575
+photoCommitTargetId  L31575
+unsavedEditsForView  L32038
+refreshEditSaveState  L32188
+buildPhotoPairSlot  L33729
+manageOpenEndedBlock  L34297
+renderManagePhotos  L34476
+renderManagePhotosInto  L34493
+uploadCoinDraftPhotos  L37883
+uploadDraftPhoto  L41200
 
 ## Device cache, read-only gate, load report, recent writes ((ao), merged 7 Nov 2026)
 
@@ -432,15 +432,15 @@ workbookWritesAllowed  L7872
 ## Add Coin Finish list from Lookup_Finishes ((ar), merged 7 Nov 2026)
 
 activeLookupFinishes  L9530
-addCoinCatalogFinish  L37491
-applyCoinDraftToForm  L38635
-applyDbCoinsRowToForm  L36931
+addCoinCatalogFinish  L37622
+applyCoinDraftToForm  L38772
+applyDbCoinsRowToForm  L37062
 applyLiveNavOptionalRows  L9343
 buildLookupFinishList  L9393
 catalogFinishGroupKey  L19659
 populateFinishOptions  L9537
 refetchMissingLiveNavSheets  L9463
-resetAddCoinForm  L38344
+resetAddCoinForm  L38480
 setSelectValuePreservingUnknown  L22203
 
 ## Save speed and writes while Excel lags ((ax) Stage 1 + 2a, merged 7 Nov 2026)
@@ -452,8 +452,8 @@ createAllSheetRow  L12658
 idbCacheDelete  L8402
 keysNotVisibleError  L12603
 keysNotVisibleRows  L12598
-markCoinDraftAlreadyPromoted  L27078
-markCoinDraftAlreadyPromotedUntimed  L27087
+markCoinDraftAlreadyPromoted  L27090
+markCoinDraftAlreadyPromotedUntimed  L27099
 noteClaimedRow  L12589
 noteOwnRowState  L12012
 ownCellsMatch  L11994
@@ -492,68 +492,68 @@ writeRecordRowInStep  L13163
 
 RealGraphClient.putContentInSession is an object method (no line entry): look for `async putContentInSession(` inside `const RealGraphClient = {`.
 
-__getLastBgCropResultForTest  L30726
-bakeBgCropFromOriginal  L30901
-bgCropUntouched  L30884
-blobIsJpeg  L30693
-canvasToBlob  L30721
-commitGalleryPhoto  L31511
-decodeFullResOriented  L30702
+__getLastBgCropResultForTest  L30806
+bakeBgCropFromOriginal  L30981
+bgCropUntouched  L30964
+blobIsJpeg  L30773
+canvasToBlob  L30801
+commitGalleryPhoto  L31591
+decodeFullResOriented  L30782
 describeGraphCall  L7807
-draftRecropSource  L33609
+draftRecropSource  L33711
 ensureCoinPhotoThumb  L6376
-ensureStoredThumbs  L32715
+ensureStoredThumbs  L32798
 fetchCoinPhotoThumbBlob  L6360
-galleryTypeTrimOnly  L31398
-initBgCrop  L31121
-initPhotoAdjuster  L30521
-loadCropSourceBlob  L32895
-openBgCrop  L30843
-openPhotoAdjust  L30254
-paintStoredThumbWhenReady  L34747
-refreshBgCropSource  L30815
-resetBgCropBox  L30831
-runCropPipeline  L31399
-showEntryInMediaViewer  L35176
-showMediaViewerAt  L35075
-smallCopyOf  L30713
+galleryTypeTrimOnly  L31478
+initBgCrop  L31201
+initPhotoAdjuster  L30601
+loadCropSourceBlob  L32978
+openBgCrop  L30923
+openPhotoAdjust  L30334
+paintStoredThumbWhenReady  L34870
+refreshBgCropSource  L30895
+resetBgCropBox  L30911
+runCropPipeline  L31479
+showEntryInMediaViewer  L35299
+showMediaViewerAt  L35198
+smallCopyOf  L30793
 storedTileFetch  L6393
 uploadSizeText  L10341
 
 ## Crop-screen basics ((bs) Build 3, merged 14 Nov 2026)
 
-roundCropAngle  L30209
-snapCropAngle  L30226
-steppedCropAngle  L30220
-steppedCropZoom  L30233
-cropAngleText  L30215
-blockCropLongPress  L30239
-bgCropFitBounds  L30761
-layoutBgCropStage  L30781
-bgCropHandOffRect  L30942
-nudgeBgCropBox  L31093
-renderBgCrop  L31043
-clampBgBox  L31113
-bgCropViewSize  L30958
-clampBgCropPan  L30959
-resetBgCropView  L30964
-rememberBgCropViewCentre  L30970
-setBgCropView  L30979
-bgCropHandlePoint  L31001
-bgCropZoomStep  L31007
-showBgCropRect  L31019
-photoAdjustZoomToPos  L30367
-photoAdjustPosToZoom  L30371
-syncPhotoAdjustZoomSlider  L30374
-placePhotoAdjustZoomTick  L30382
-setPhotoAdjustZoom  L30393
-clampPhotoAdjustOffsets  L30415
-quickRotatePhotoAdjust  L30441
-photoAdjustOutputSize  L30458
-bakePhotoAdjustFromSource  L30468
-bakePhotoAdjustFromOriginal  L30494
-__getLastPhotoAdjustResultForTest  L30463
-startCropFromUpload  L32964
+roundCropAngle  L30289
+snapCropAngle  L30306
+steppedCropAngle  L30300
+steppedCropZoom  L30313
+cropAngleText  L30295
+blockCropLongPress  L30319
+bgCropFitBounds  L30841
+layoutBgCropStage  L30861
+bgCropHandOffRect  L31022
+nudgeBgCropBox  L31173
+renderBgCrop  L31123
+clampBgBox  L31193
+bgCropViewSize  L31038
+clampBgCropPan  L31039
+resetBgCropView  L31044
+rememberBgCropViewCentre  L31050
+setBgCropView  L31059
+bgCropHandlePoint  L31081
+bgCropZoomStep  L31087
+showBgCropRect  L31099
+photoAdjustZoomToPos  L30447
+photoAdjustPosToZoom  L30451
+syncPhotoAdjustZoomSlider  L30454
+placePhotoAdjustZoomTick  L30462
+setPhotoAdjustZoom  L30473
+clampPhotoAdjustOffsets  L30495
+quickRotatePhotoAdjust  L30521
+photoAdjustOutputSize  L30538
+bakePhotoAdjustFromSource  L30548
+bakePhotoAdjustFromOriginal  L30574
+__getLastPhotoAdjustResultForTest  L30543
+startCropFromUpload  L33047
 showWriteGuard  L14100
 
 ## Data safety part 1 (review Build 3: A1, A12, A2, A16, A4, B1, and the TEST round's B-1, F-1 to F-6; branch `claude/build3-data-safety`, 15-16 Nov 2026)
@@ -563,37 +563,37 @@ readMaxReservedIdFromStaging  L14335
 newDraftToken  L14355
 draftIdInUseError  L14360
 writeNewDraftJson  L14365
-uploadCoinDraftPhotos  L37752
-uploadCoinDraftReceipt  L37793
-completeAddCoinSaveUntimed  L37883
-enterFirstSaveRetry  L38519
-firstSavePhotoOrder  L38576
-saveCoinDraftEdit  L38128
-uploadStagingEditFiles  L39033
-uploadDraftPhoto  L41041
-startSetCapture  L41119
-rejectOnAllRefusal  L27561
-performRejectStagedCoin  L27577
+uploadCoinDraftPhotos  L37883
+uploadCoinDraftReceipt  L37924
+completeAddCoinSaveUntimed  L38019
+enterFirstSaveRetry  L38656
+firstSavePhotoOrder  L38713
+saveCoinDraftEdit  L38264
+uploadStagingEditFiles  L39170
+uploadDraftPhoto  L41200
+startSetCapture  L41278
+rejectOnAllRefusal  L27573
+performRejectStagedCoin  L27589
 writeNewRowKeyCells  L12446
-finishCoinDraftWrite  L26994
-refreshAfterCoinRowWrite  L27039
-coinDraftNotClosedText  L27052
+finishCoinDraftWrite  L27006
+refreshAfterCoinRowWrite  L27051
+coinDraftNotClosedText  L27064
 saveFailureReason  L7771
 saveLogHeadline  L7194
 saveLogStepLines  L7198
 saveLogText  L7202
 copySaveLog  L7209
-photoSaveFailureText  L32662
-addSetGalleryPhotosToSave  L41083
-uploadSetGalleryPhotos  L41095
-uploadSetDraftFile  L41046
-setStartFilesText  L41244
-startSetCaptureUntimed  L41125
-saveCurrentChildUntimed  L41450
+photoSaveFailureText  L32745
+addSetGalleryPhotosToSave  L41242
+uploadSetGalleryPhotos  L41254
+uploadSetDraftFile  L41205
+setStartFilesText  L41405
+startSetCaptureUntimed  L41286
+saveCurrentChildUntimed  L41611
 plannedPromotionMoves  L15876
 recordPromotedSetRecords  L15912
-addCoinSaveLabel  L37873
-draftNotSavedText  L33525
+addCoinSaveLabel  L38009
+draftNotSavedText  L33627
 showToast  L17754
 
 ## Consistency check (review Build 4: B7 + A19; branch `claude/build4-consistency-check`, 16 Nov 2026)
@@ -634,26 +634,45 @@ promotionUnfinishedRowText  L15175
 promotionUnfinishedText  L15183
 coinPromotionUnfinished  L15299
 setPromotionUnfinished  L15302
-finishCoinDraftWrite  L26994
-markCoinDraftAlreadyPromotedUntimedInStep  L27090
-uploadGalleryPhotoFiles  L31529
-coinPhotoAdoptable  L31518
-writeGalleryPhotoRow  L31623
-galleryPhotoRowItem  L31635
-noteGalleryPhotoRowWritten  L31642
-savePendingPhotos  L32536
-savePhotosAndLabels  L32621
-commitReceiptCaptureInStep  L29499
-addCoinFormIsEmpty  L37837
-closeAddCoinAfterSave  L37847
-saveAddCoinForm  L37851
-promoteCoinDraft  L27148
-promoteCoinDraftUntimed  L27151
-forceAddCoinDraft  L27203
-forceAddCoinDraftUntimed  L27206
+finishCoinDraftWrite  L27006
+markCoinDraftAlreadyPromotedUntimedInStep  L27102
+uploadGalleryPhotoFiles  L31609
+coinPhotoAdoptable  L31598
+writeGalleryPhotoRow  L31703
+galleryPhotoRowItem  L31715
+noteGalleryPhotoRowWritten  L31722
+savePendingPhotos  L32619
+savePhotosAndLabels  L32704
+commitReceiptCaptureInStep  L29578
+addCoinFormIsEmpty  L37968
+closeAddCoinAfterSave  L37978
+saveAddCoinForm  L37982
+promoteCoinDraft  L27160
+promoteCoinDraftUntimed  L27163
+forceAddCoinDraft  L27215
+forceAddCoinDraftUntimed  L27218
 promotionOwnsTiming  L15195
 notePromotionOutcome  L15198
 showToast  L17754
 hideToast  L17774
 toastTapGuardListener  L17792
-renderStagingList  L26594
+renderStagingList  L26606
+
+## Silent losses (cq) + (cp) (merged 5 Dec 2026)
+
+initGalleryCapture  L34724
+confirmRemoveUnsavedPhoto  L33410
+confirmRemoveGalleryPhoto  L33419
+redrawAddSetDocsWidget  L33963
+renderAddSetDocs  L33968
+addSubGroupRow  L40874
+beginReceiptWrap  L29330
+clearReceiptPreparingState  L29324
+cancelReceiptWrap  L29352
+awaitReceiptWraps  L29361
+prepareReceiptFile  L29379
+wireMockPhotoSlot  L36031
+wireAddSetPhotoSlot  L40572
+saveAddCoinForm  L37982
+startSetCapture  L41278
+unsavedEditsForView  L32038
