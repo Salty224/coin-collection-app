@@ -52,7 +52,7 @@ New questions (recommendation in brackets):
 
 Ray's answers to R1-R8 (30 Nov 2026): R1 yes, plus a `CoinID` column on DB_SetComposition (appended after Status, column I; Copilot fills a Set's rows just before Ray adds that Set; the app reads it first when filled; a Qty 2 slot's coins share it); R2 yes; R3 yes (the odd rows on BACKLOG (cm)); R4 yes; R5 yes (replaces Q6 for the parent); R6 yes; R7 yes; R8 as proposed (Ray's eBay form is "ebay/name"; the app never rewrites existing values; Ray has Copilot clean up the links and spellings). The Copilot_Rules B7, B8, B10, B11 changes are Ray's action after the merge. Go-ahead: build Stage 1 on one branch, one full gate, push, stop for TEST 1, no merge.
 
-Status (5 Dec 2026): this branch merged main (with the (cq) + (cp) fix, merged 5 Dec after Ray's TEST); Ray's 5 Dec notes added as S2-8 and S2-9. Status (3 Dec 2026, later): Revision 3 added (Ray's decisions D1-D8; Stage 2 gains S2-7, subsets; TEST 2 steps 17-21; questions S-Q1 to S-Q6). Revision 2 added (AY-00761 investigation; Stage 2 gains S2-1 to S2-4; FaceValue rule); TEST 1 has 3 new steps (10-12). Earlier status (30 Nov 2026): Stage 1 BUILT on `claude/set-build-cf`, waiting on Ray's TEST 1 (write-up and TEST steps: docs/ref/ADD_SET.md "Set build, Stage 1"). Stage 2 not started; it starts only after Ray's TEST 1 results.
+Status (6 Dec 2026): TEST 1 PASSED (steps 1-12 and 10b, Build 141 `87eb9b9`); Revision 4 = the Stage 2 full plan with its questions S2Q1-S2Q15, waiting on Ray's answers and go-ahead; no Stage 2 code yet. Status (5 Dec 2026): this branch merged main (with the (cq) + (cp) fix, merged 5 Dec after Ray's TEST); Ray's 5 Dec notes added as S2-8 and S2-9. Status (3 Dec 2026, later): Revision 3 added (Ray's decisions D1-D8; Stage 2 gains S2-7, subsets; TEST 2 steps 17-21; questions S-Q1 to S-Q6). Revision 2 added (AY-00761 investigation; Stage 2 gains S2-1 to S2-4; FaceValue rule); TEST 1 has 3 new steps (10-12). Earlier status (30 Nov 2026): Stage 1 BUILT on `claude/set-build-cf`, waiting on Ray's TEST 1 (write-up and TEST steps: docs/ref/ADD_SET.md "Set build, Stage 1"). Stage 2 not started; it starts only after Ray's TEST 1 results.
 
 Ray's answers to the Stage 1 report (30 Nov 2026): Q1 yes: the 3 Chromium "flow-start" failures (verify_addcoin_shared_photos CR4-child-edit, CR4-child-manage, DK6: this container's Chromium reports justify-content "flow-start" for the COA strip; they fail the same on unchanged main) are accepted, ONLY those 3, and every gate report names them; any other failure is a real failure; the check is never loosened; BACKLOG (cn) rechecks that assertion on another browser. Q2 yes: Ray runs TEST 1, with a step added for a Qty 2 slot (step 9 in ADD_SET.md). Corrections: BACKLOG (cm) mostly done by Copilot on 29 Nov (marked there); _Testing's workbook may predate 21 Nov and lack DB_SetComposition rows 2311-2313, so a TEST 1 step 1 with no coin list is the data, not the code.
 
@@ -133,6 +133,206 @@ Questions this raises (recommendation in brackets):
 - S-Q6 A subset photo whose Label Ray typed keeps it at promotion (the name goes in only when blank). [yes, as D6 says]
 
 Ray's answers (3 Dec 2026): S-Q1 yes ("Subsets" on screen); S-Q2 yes (`{id}_sg1_front.jpg` / `{id}_sg1_back.jpg`); S-Q3 yes; S-Q4 later, on BACKLOG (with AY-00761's two subset pairs to add once Edit Set can add subsets); S-Q5 yes; S-Q6 yes. Fix branch (cq) + (cp): Q1 yes, Q2 yes, Q3 wait, Q4 go-ahead; built as `claude/silent-loss-cq-cp` (code `6c39e7d`), waiting on its TEST; this branch merges main after it merges.
+
+## Revision 4: Stage 2 full plan (6 Dec 2026, plan only; no code until Ray's go-ahead)
+
+Start: main `4020b4c`, this branch `87eb9b9` (Stage 1 code `cb9730f` + the (cq) / (cp) merge `6e86f56`), LIVE Build 140 · 5 Dec · `4020b4c`. Code read for this revision at `87eb9b9`. Where this revision and sections 1-10 or Revisions 1-3 differ, this revision wins.
+
+### 4.0 TEST 1 result and what it adds
+
+TEST 1 (Build 141 · `87eb9b9`, S25, _Testing, 6 Dec 2026): steps 1-12 and 10b all PASSED (results in docs/ref/ADD_SET.md "Set build, Stage 1"). Ray's notes, now Stage 2 items:
+- F-2 Once the saved coins reach the expected count, Done becomes the main button on the Set's coins screen (not "Add coin …-D").
+- F-3 TEST 1 step 6's wording: Save coin needs a Denomination ("Pick a denomination for this coin."); Ray agrees with the code. Fixed in ADD_SET.md in this commit; no code.
+- F-4 Add Set before Reserve: Back, Close Drawer and going to another drawer with picked photos, a receipt or typed fields leave with no warning and lose them. Gets the leave guard (CLAUDE.md "No silent loss of a pick before its save").
+- Purchase Date goes back under Purchase Details (Ray's choice; reverses Stage 1's move); Finish's blank-date warning (Q12) stays.
+- TEST 2 finishes (or Rejects) every _Testing Set draft left by TEST 1 and the (cq) + (cp) fix TEST, so none stays stuck.
+Not in Stage 2 (Ray, 6 Dec): Category prefill on Set coins (needs DB_SetComposition / DB_Coins Category; later Category work); a guided step-by-step add flow (later, with the Add Coin rework (bl)).
+
+### 4.1 Stage 2's list (every item, where it was decided, and its state)
+
+- FS Finish set: the Finish screen, the writes (4.2), the result, the Docket card with Finish set / Edit / Reject, the launch-retry rule (sections 1-2; Q1, Q2, Q5-Q8, Q12-Q16, Q18; R4, R5; Revision 1 items 4, 5, 9; Revision 2's FaceValue rule).
+- S2-1 Set photos never silently lost on a DRAFT: (a) Manage Photos on a Set draft saves into Staging/{id}/ and set.json `photos` (today: session only); (b) the Docket's gap row checks and says what it checks (4.3, Q6); (c) the start's toast and the save log name each file saved.
+- S2-2 closed by D4 (one Front / Back pair per subset, any number of subsets). Nothing more to build.
+- S2-3 names (D3, Q10, S-Q2): new files only, 4.4.
+- S2-4 done: the receipt wait is (cp), on main since 5 Dec and in this branch since `6e86f56`. Stage 2 keeps it; Finish picks nothing, so it adds no wait of its own.
+- S2-5 (D7) A Set's Details photo with contain in the same 280 x 280 box; a tap opens it in the viewer.
+- S2-6 (D6) Labels by SubGroupID (blank = "Whole set — front / back", `sgN` = the subset's name); at promotion a subset's name goes into its Photos rows' Label when blank (S-Q6: a typed Label stays).
+- S2-7 (D4) Subsets, always shown, tracked or not (4.5).
+- S2-8 A Set's receipt gets its final name at the Staging save (4.6).
+- S2-9 The "Whole set — front & back" note reworded with S2-7.
+- R1-a Removing the last coin also deletes its photos from Staging/{parent}/ (Ray, 30 Nov; 4.7).
+- R1-b Manage Photos' "Coins in this Set" on a DRAFT Set reads each child's `collectionID` (a draft child has no `id`).
+- D5 The Ledger counts an intact Set once, by its parent (4.8).
+- F-2, F-4, Purchase Date (4.9).
+- Leftover _Testing Set drafts: finished or Rejected in TEST 2 (old-shape drafts: Q18; 4.2 "Old-shape drafts").
+
+### 4.2 Finish set: the writes, in order
+
+Entry points: the Docket's card for a Set that is Ready to finish (stored status `SET_STATUS.COMPLETE`, Q13), and the end of Done (Done -> the Finish screen instead of the Dashboard). The Finish screen shows `setFinishPlan(draft)`: the parent row, one line per coin (thumbnail, identity, CoinID or "no CoinID: Re-check later"), the files to move, the rows to write, the gaps and the warnings. One button: "Finish set".
+
+Before anything is written (reads only; any refusal writes nothing and names why):
+1. `finishSetDraft(id)` takes the lock `setFinishInFlight` (Map by parent id; a double tap joins the first and gets its result, `coalesced: true`; invariant 8 gains the name). Writes must be allowed (`workbookWritesAllowed()`, invariant 17) and the write flag on (`addCoinWriteEnabled()`, same flag as Promote).
+2. set.json read fresh (`readSetDraft`). Refused: not found; status Draft (Done first); a paused coin of the next id (`partialChild`); children whose ids are not -A, -B, … in order or whose `originSetId` is not the parent; status Promoted with `allRowWritten` (already finished: steps 8-9 only, see "Finish again" below).
+3. The plan (`setFinishPlan(draft)`, pure; the screen and the write use the same plan):
+   - Blocks: parent Category blank; parent Finish blank (R5: Lookup_Finishes WITH "Various", picked on the Finish screen, Q1 below); any coin without Denomination, Finish or Category (Q6), each named with Edit.
+   - Warns only (Q12): a blank Purchase Date or Seller.
+4. F6: every column any row will write is on All's header, read fresh (`ensureAllHeaderMap({ fresh: true })`, `missingWriteColumns` with `ALL_ALWAYS_REQUIRED_COLUMNS`, plus SetID when a SetID is written and OriginSetID when the Set has coins). A missing column refuses before any row is claimed.
+5. The parent's Finish picked on the screen is written into set.json `finish` (one Staging write) before step 6, so Finish again uses the same value.
+
+Then, one write step per row (`runWorkbookStep(label, fn, { operation: true })`, one Excel session, invariant 18), parent first, so a child never points at a parent row that does not exist:
+6. Parent row: `promoteValuesToAllSheetInStep(parentId, setParentAllValues(draft), { coinId: "", setId })` (the look / relook / claim / compare / save core taken out of `promoteCoinDraftToAllSheetInStep`, so Promote and Finish run the same code; Promote's behaviour does not change):
+   - look (`findAllSheetRowNumber`), wait `PROMOTE_RELOOK_MS`, look again; none: `createAllSheetRow(parentId, "", { SetID: setId })` claims the first blank row inside `withAllRowCreationLock`, and `writeNewRowKeyCells(row, id, "", { SetID })` writes CollectionID and SetID in ONE request on the verified-blank row (Q1 A; SetID only when `realSetIdOf(draft.setId)`, never a product code, Q2); keys verified on exactly one row; `KEYS_NOT_VISIBLE_YET` stops with "not showing yet" and never claims a second row;
+   - then the values, `saveCoinRowToWorkbook(parentId, values, null)`: Denomination "Multiple", Description = the Set's name, Year (the number; blank for "Various", Q8), Category, Finish (R5), FaceValue (DB_Sets.FaceValue of the matched SetID; blank with no match, Revision 1 item 9), Cost, Shipping, PurchaseDate (`toWorkbookDate`), Seller_Link, StorageLocation, Container, Status "Owned"; Reviewed blank and LastModified last (invariant 5);
+   - a row already there (an earlier Finish that stopped, or a hand-added row): compared first (`allRowHoldsValues`, the values form of `allRowHoldsCoinDraft`): equal = nothing written; blank cells filled; a different value refuses the WHOLE Finish and names the field (F3 / F7); a blank SetID on an existing row is NOT filled (Q1 A: listed for Copilot), a different SetID refuses.
+   - set.json then records `finishProgress.rows[parentId] = sheetRow` (one Staging write).
+7. Each coin, -A, -B, … in order, the same core: keys CollectionID, CoinID (blank when the coin has none, Q5: then `flagCoinIdNeedsRelink` files its Re-check), SetID (the parent's real SetID, R4; blank when none); values `setChildAllValues(draft, child)` = `coinDraftToAllValues(child)` without Cost, Shipping, PurchaseDate, Seller_Link (Q7), with StorageLocation and Container copied from the parent (Q7, Q3 below), FaceValue from the coin's own Denomination (`faceValueForDenomCode`), Status "Owned", Reviewed blank, LastModified last. Then the link: `applySetLinkageWriteInStep(childId, "", parentId)` (OriginSetID through `writeOriginSetIdCell`: the cell read fresh just before, written only when blank, read back; already the parent = nothing written; another value refuses and names it). set.json records `finishProgress.rows[childId]` and `finishProgress.linked[childId]` after each coin.
+8. Every row and link in: ONE set.json write sets `allRowWritten: true`, status `SET_STATUS.PROMOTED` (the app now sets it itself, Q13) and `promotedDate`. (ADD_SET.md's "the app never sets Promoted itself" is rewritten at the merge.)
+9. Only then the files and records, `movePromotedSetFiles(draft)` through `finishPromotionFiles` (Build 5: look-first `moveItem`, never over a file, A18 size check; a refused move is never forced):
+   - the Set's photos (set.json `photos`) to CoinPhotos under their names, Photos rows on the PARENT's id: PhotoType from the type, SubGroupID, Label = the caption, or for a subset photo with a blank caption the subset's name (D6, S-Q6);
+   - each coin's photos (the coin-draft list Stage 1 saves; an old-shape `{ obverse, reverse }` read through `setChildPhotoList`) under their own names, Photos rows on the COIN's id, the crop's row carrying its kept original as OriginalFilename (the coin rule, shared with `recordPromotedCoinRecords` through one helper, `coinPhotoRowItems`);
+   - the receipt on the parent only: its CoinReceipts name is chosen ONCE here (4.6) and recorded in set.json (`receiptFinalName`) before the move; Receipts row on the parent (an existing ReceiptID reused when the same document is already there, by bytes); a Binder choice writes a Binder row;
+   - every move and row in: `filesMovedOnPromotion: true` (as now). Any not finished: the Docket's "Other / Requires Photos" row with Try again, and the launch retry (below).
+10. The Docket research entry for Copilot (Q16, Revision 1's (a)-(c)), one docket.json write, only when something is open: no SetID written; the matched DB_Sets row's GSID blank; a product code on no DB_Sets row. Its entryId is kept in set.json (`researchEntryId`) so it is never filed twice. A failure is listed in the result; Finish again on a finished Set files only it.
+11. The result list (every row with its sheet row, every link, every file moved, every Photos / Receipts row, the research entry, and anything not finished with what to do) and one timed save-log entry, "Finish set AY-…", with its outcome.
+
+Finish again (after any stop): the same button. Steps 1-5 again, then every row is looked up fresh and compared (an equal row writes nothing; a blank cell is filled); set.json's `finishProgress` is the record of what this app wrote, used for the result list and to tell "my row" from a stranger's (a row with this id that `finishProgress` does not name, and that differs, refuses). A finished Set (`allRowWritten`) runs steps 9-10 only.
+
+A stop anywhere leaves everything written so far correct and recorded. The rows' order is fixed (parent, then -A, -B, …), so a stop after the parent and coin -A leaves -B with no row; Finish again carries on from -B.
+
+Launch retry (Ray's constraint; replaces `setPromotionUnfinished`): `(allRowWritten === true || status === SET_STATUS.PROMOTED) && !filesMovedOnPromotion`, the coin rule. It moves files and writes Photos / Receipts rows only (steps 9, not 10); it never writes All. A Set whose rows are half written (status Complete with `finishProgress`) is never touched at launch: its Docket card says "Finish stopped after N of M rows: Finish again".
+
+Reject (Q15), `rejectStagedSet(id)` behind the lock: refused when set.json's `finishProgress` names any row, when this session sent keys for the parent or any coin (`allRowKeysSentThisSession`), when a fresh read finds the parent or any coin on All, or when that read fails (A4's rule, `rejectOnAllRefusal` per id); otherwise a confirm ("Delete AY-… and its N files from Staging?") and the draft's Staging folder is deleted.
+
+Old-shape drafts (Q18: the Build 131 drafts, the (cq) + (cp) fix TEST's drafts, any LIVE Set draft): finished by the same Finish. Their Set photos are moved under the new names (4.4, Q10); their coins' plain `{childId}_obverse.jpg` keep their names (already coin names); an old coin with no Finish / Category blocks Finish until Edited (the coin form reads the old shape).
+
+Docket (Q15): Sets Ready to finish move from "Awaiting Copilot Research" (a row with no actions today) to Staging, each with Finish set, Edit and Reject. Edit on a ready Set opens the coins screen (tracked) or Step 1's resume (not tracked); see Q2 for the status. Draft Sets keep "resume where you left off".
+
+Requests, for the size of a Finish: a tracked 3-coin Set with 6 photos and a receipt is about 4 rows x (header, 2 looks, claim, key write, 2 verify reads, row read, values write) + 3 links x 3 + 6 progress writes + about 13 moves and their looks + 2 Photos / Receipts batches: roughly 80-100 requests, with a 1.5 s relook per row. Expect 30-60 s on Wi-Fi; the screen shows each step as it happens.
+
+Functions (adds to section 3): new `finishSetDraft` / `finishSetDraftUnlocked`, `setFinishPlan`, `setParentAllValues`, `setChildAllValues`, `promoteValuesToAllSheetInStep`, `allRowHoldsValues`, `coinPhotoRowItems`, `setPromotionDestName` (4.4), `chooseSetReceiptFinalName` (4.6), `renderSetFinishScreen`, `renderSetFinishResult`, `fileSetResearchEntry`, `rejectStagedSet`; changed `promoteCoinDraftToAllSheetInStep` (calls the core), `createAllSheetRow(id, coinId, keys)` / `writeNewRowKeyCells(row, id, coinId, keys)` (SetID, new rows only), `setPromotionUnfinished`, `plannedPromotionMoves`, `recordPromotedSetRecords`, `mapWorkbookRowToDbSet` (adds FaceValue and GSID, read only), the Docket's Set rows, `markSetReadyNow` (opens the Finish screen). Writers: still the six All writers (`createAllSheetRow` + `writeNewRowKeyCells`, `saveCoinRowToWorkbook`, `writeOriginSetIdCell`; `writeCoinIdCell` only on Promote's adopt path); `addTableRow` keeps its two callers; no new sheet is written.
+
+### 4.3 S2-1: photos on a Set draft
+
+(a) Manage Photos on a Set DRAFT (reached from In Progress Sets' 📷 and the Docket's gap row): an add is saved at once, as Manage Photos saves for an owned record (no Save button): `uploadSetDraftFile` into Staging/{id}/ under the new names (4.4), then set.json read fresh, the photo appended to `photos`, set.json written (`commitSetDraftPhoto`). A failed upload or write keeps the photo on screen with its retry, as for an owned record. Its ✕ asks, takes the photo off set.json `photos` and then deletes its Staging file (the "Staging-edit ✕ after its confirm" case of invariant 9; Q7). The "kept for this session only" line goes.
+(b) The Docket gap row today checks set.json `wholeSetPhoto` (the PACKAGE front) and says "Missing whole-set photo". It becomes "No Set photos yet": set.json has no `photos` and no `wholeSetPhoto` (Q6). An old dismissal of `wholeSetPhoto` dismisses the new row too.
+(c) The start's toast keeps its count ("with 4 files"); the save log's outcome lists each file by name ("saved AY-…: AY-…_ogp_front.jpg, AY-…_set_front.jpg, AY-…_coa_01.jpg, AY-…_receipt.pdf").
+
+### 4.4 S2-3: names (new files only; existing files and rows keep their names)
+
+- Package front / back: `{id}_ogp_front.jpg` / `{id}_ogp_back.jpg` (PhotoType OGP_Obverse / OGP_Reverse). The front stops going through `set.jpg` / `wholeSetPhoto` / `addSetPhotoFiles.whole`: it is a gallery photo like the back (`addSetGalleryPhotosToSave` stops leaving it out). `wholeSetPhoto` stays readable for old drafts.
+- Whole set front / back (D3): `{id}_set_front.jpg` / `{id}_set_back.jpg` (PhotoType SubGroup_Obverse / SubGroup_Reverse, SubGroupID blank).
+- Subset pair (S-Q2): `{id}_sg1_front.jpg` / `{id}_sg1_back.jpg` (SubGroupID `sg1`).
+- Done in one place: `GALLERY_TYPES` suffixes `_ogp_front` / `_ogp_back`, and `galleryFilenameFor`'s sub-group branch `{id}_set_front` / `{id}_{sg}_front`. So Add Set, Step 1 resume, Edit Set and Manage Photos all name a new photo the same way; Package photos picked on a COIN (scope "both") get the new names too.
+- Old-shape drafts at promotion (Q10): `set.jpg` -> `{id}_ogp_front.jpg`; `{id}_ogp_reverse.jpg` -> `{id}_ogp_back.jpg`; the whole-set `{id}_obverse.jpg` / `{id}_reverse.jpg` (type subgroup_*, default sub-group) -> `{id}_set_front.jpg` / `{id}_set_back.jpg`; `{id}_sg1_obverse.jpg` -> `{id}_sg1_front.jpg` (`setPromotionDestName`). The Photos row names the destination.
+
+### 4.5 S2-7: Subsets (D4; S-Q1 "Subsets" on screen, S-Q3, S-Q5)
+
+- Step 1's "Subsets" section is always shown, outside "Track coins individually". Each row: name, 📷 (its one Front / Back pair, the sheet as today), ✕ (asks when it has photos, as (cq) made it). Tracked: the row also has an optional coin count (blank or 0 = photos only).
+- Expected count (Q9): tracked and at least one subset has a count -> coins are assigned to the subsets with a count (as today) and Expected = their sum; otherwise the Expected count field, coins carry no subset. Not tracked: no counts, no coins.
+- set.json `subGroups` [{ id, name, expectedCount }] is saved tracked or not (`buildSetDraft` stops dropping it when not tracked; expectedCount 0 then).
+- A subset with photos and no name refuses Reserve / Save changes and names the row ("Name subset 2", S-Q3). A row with no name and no photos is dropped, as today.
+- S2-9: the Whole set note reads "Whole set — front & back: the whole Set together. Each subset has its own pair on its row under Subsets."
+- Display (S2-6): a subset photo reads "Philadelphia — front" (draft: from `subGroups`; promoted: from its Photos row's Label); the Whole set pair "Whole set — front / back"; a Label equal to the subset's name is not shown twice. Everywhere a photo is named by type: the Details Photos strip, the viewer's title, Manage Photos tiles and dialogs (`galleryEntryDisplayLabel(entry, ctx)`).
+- Not in Stage 2 (S-Q4): adding a new subset to a Set already on All (BACKLOG (cr), with AY-00761's two pairs).
+
+### 4.6 S2-8: the receipt's name
+
+- Add Set's receipt slot gains "This receipt is for: this Set only / an order with other items" (default this Set only; Q11).
+- At the Staging save (the start, Step 1's Save changes) the receipt is uploaded under its final name: `{id}_receipt.pdf`, or `Seller_YYYY-MM-DD_receipt.pdf` (`receiptSellerDateName`) for an order; "an order" needs Seller and Purchase Date before Reserve (Q4; the refusal names them). Never over a file in Staging (`uploadSetDraftFile`: the same bytes adopted, else `_02`).
+- At Finish (step 9) the CoinReceipts name is chosen once and recorded (`receiptFinalName`): the Staging name when free; the same bytes already there under that name = the same document (a shared receipt: its ReceiptID reused, the Staging copy removed by the move's same-bytes rule); different bytes = the next free name `_02` (Q5). Old drafts (picked file name in Staging) keep today's `{id}_receipt{ext}`.
+- Linking an order's receipt to its other items stays Batch Receipt's job.
+
+### 4.7 Removing the last coin (R1-a, R1-b)
+
+- `removeLastSetChild`: set.json read fresh, the coin popped, set.json written; THEN each file that coin's `photos` lists is deleted from Staging/{parent}/ (only names that start with that coin's id, only in that folder). The confirm says so ("Its N photos are deleted from Staging"). A delete that fails leaves the file and says which; nothing is retried. Invariant 9 names this path (a Staging-only delete after a confirm).
+- Manage Photos' "Coins in this Set" on a DRAFT Set reads `child.collectionID || child.id`.
+
+### 4.8 D5: the Ledger counts an intact Set once
+
+`ledgerValueTotals(owned)` leaves out a row whose `originSetId` names a Set row that is itself in `owned` (owned, not exited): Valued, Melt, Net and the "at face only" line count the parent only. A child of a sold or exited parent counts again. Item counts, the Stats per-denomination bars (children only, as now) and the metal views (Sets out, as now) are unchanged. LIVE's figures drop for the 19 Sets that carry FaceValue on parent and children (AY-00463 to -469, -555, -650 to -653, -680, -741 to -745, -760; Revision 2) and for any parent with a Value whose children also have Value or melt.
+
+### 4.9 F-2, F-4, Purchase Date
+
+- F-2: on the Set's coins screen, when the saved coins reach the expected total (> 0) and no coin is paused, "Done — ready to finish" becomes the main (gold) button and comes first; the add button becomes the secondary "Add another coin AY-…-D". Below the count, the add button stays the main one.
+- F-4: Add Set's Step 1 (a new Set before Reserve, and a resumed draft's Step 1) becomes an editing screen for the leave guard: `activeEditScreen()` returns "addset"; `unsavedEditsForView()` counts typed fields (trusted user events only, as Add Coin: a product-code fill or a checklist deep-link is not "unsaved"), subset rows, picked photos (the Add Set gallery and the pair slots), the receipt (a file, a wrap still running, or the Binder choice); for a resumed draft only what differs from the draft. Discard resets Step 1 (`showAddSetStep1` and `resetGalleryDraft(ADDSET_GALLERY_ID)`, and `cancelAllReceiptWraps`). Covered: the screen's Back, device Back (history guard), Close Drawer, a drawer or nav item (all through `navigate`'s guard). Reserve itself is not guarded.
+- Purchase Date: `#addSetPurchaseDate` goes back inside the Purchase Details drill-down (same id, same `readAddSetPurchaseStorage`); the collapsed row's summary shows it ("$45.00 · ebay/name · 6 Dec 2026"). Finish warns on a blank date (Q12).
+
+### 4.10 Tests (each new suite starts with `const ok = check; selfCheck(ok);`; statuses copied from the code: `SET_STATUS.*`, `COIN_DRAFT_STATUS.*`)
+
+New suites:
+- `tests/verify_set_finish.js` (mock workbook, the real screens): FS-1 the Finish screen lists what will be written, gaps block, warnings do not; FS-2 parent row values (Multiple, Name, Year blank for Various, Category, Finish incl. Various, FaceValue from DB_Sets or blank, Cost / Shipping / PurchaseDate / Seller on the parent only, Status Owned); FS-3 SetID only in the key write of a new row, never through the general save, never a product code, not filled on an existing row; FS-4 children: CoinID (blank + Re-check flag when none), SetID, values without Cost / Shipping / PurchaseDate / Seller, storage from the parent, FaceValue from Denomination; FS-5 OriginSetID = the parent on every coin, written blank-only and read back; FS-6 Reviewed blank and LastModified last on every row; FS-7 rows claimed blank, parent first; FS-8 set.json progress after each row, then `allRowWritten` + Promoted in one write; FS-9 files moved only after every row and link; new names; old-shape renames; Photos rows per id with the crop / original rule; Label = subset name when blank, a typed Label kept; FS-10 the receipt's final name (this Set / an order / shared same bytes / different bytes `_02`) and its Receipts row on the parent only; Binder; FS-11 an existing row filled / refused (naming the field); a stranger's row refused; FS-12 Finish again after a stop at every step writes nothing twice; FS-13 a double tap writes one set of rows (`setFinishInFlight`); FS-14 `KEYS_NOT_VISIBLE_YET` stops with no second claim; FS-15 a not-tracked Set writes the parent only (with its subset photos); FS-16 the launch-retry rule both ways (half-written never at launch; a Promoted Set with files not moved, app-finished or old, retried; launch never writes All); FS-17 Reject refused for each A4 case, deletes the folder otherwise; FS-18 the research entry (each of (a)-(c), none when nothing is open, never twice); FS-19 the Docket card (Staging, three actions; nothing under Awaiting Copilot Research). Expected 120-170 checks.
+- `tests/verify_fi_finish_set.js`: Finish swept (every write request in turn fails, or lands with its answer lost; then Finish again): a tracked 2-coin Set with Set photos, coin photos and a receipt, and a not-tracked Set. Violations: a duplicate row, a row with another id's data, a coin linked to nothing or to the wrong parent, a file overwritten or lost, Promoted / `filesMovedOnPromotion` set early, a retry that does not end in the full correct state, a result that says "not written" for something that landed.
+- `tests/verify_set_stage2_screens.js`: S2-1 (a)-(c), S2-3 names on every path (Add Set start, resume, Edit Set, Manage Photos, a coin's Package photo), S2-5 contain + tap, S2-6 labels, S2-7 subsets tracked and not (S-Q3 refusal, S-Q5 count 0, Expected from subsets), S2-8 receipt name at the Staging save, S2-9 the note, R1-a / R1-b, D5 Ledger (with `verify_ledger_value_by_metal` / `verify_value_fallback_melt` unchanged), F-2, F-4 (each way out: Back, device Back, Close Drawer, a nav item; Keep editing keeps everything; Discard loses it; a clean Step 1 leaves at once; a prefill is not unsaved), Purchase Date in the drill-down. Expected 70-100 checks.
+
+Sweeps added to existing fi_ suites (KNOWN stays [] in each): `verify_fi_add_set` (the start with the new names and the receipt's final name), `verify_fi_set_child` (a second flow: Remove last coin, the set.json write then the deletes; a failed delete leaves the file and says so), `verify_fi_manage_photos` (a new flow: Manage Photos add / ✕ on a Set draft; its existing KNOWN lines unchanged).
+
+KNOWN lines: `verify_fi_finish_set` is expected to start at [] (Finish is built on Promote's core, whose fi_promote / fi_force_add lists are [] since Build 5). A line it finds is either fixed before TEST 2 or, if it is an open review finding (A7 no deadline, A8 "nothing was saved" untrue on a lost answer, A15, A17), kept tagged with that finding for the build that fixes it, and named in the report. Total fi_ KNOWN lines stay 9 (A17 2, A8 1, N2 3, N3 1, N4 2) unless one is added that way. The refactor's own check: fi_promote, fi_force_add, fi_mark_promoted and every Promote suite unchanged.
+
+Suites updated, following the design (never weakened): `verify_set_child_form` (K3 Purchase Date back in the drill-down; D-checks: Done opens the Finish screen; E2 Remove deletes photos), `verify_build3_data_safety`, `verify_build5_promote_photo_save`, `verify_in_app_viewer`, `verify_ogp_open_ended`, `verify_receipts_photos_alignment`, `verify_silent_loss_cq_cp` (new names where a NEW file is named; old-name fixtures kept as old-shape cases), `verify_addset_*` / `verify_bug3_photo_pause` where Step 1's layout moves (subsets, Purchase Date), the Docket suites that expect a Complete Set under Awaiting Copilot Research.
+
+Negative controls (each put in, run, must fail its named checks, taken out): 1 SetID sent through the general save; 2 SetID filled on an existing row; 3 the product code as SetID; 4 a child's link skipped; 5 Cost (or Seller) written on a child; 6 files moved before the last row / link; 7 the launch retry also taking a half-written Set; 8 an existing row overwritten instead of compared; 9 `setFinishInFlight` removed; 10 "not showing yet" ignored (a second claim); 11 the gap check removed (a coin with no Finish written); 12 "Various" allowed on a coin; 13 the old `galleryFilenameFor` names; 14 a subset name overwriting a typed Label; 15 Subsets hidden when not tracked; 16 the receipt kept under its picked name in Staging; 17 the Details photo back to cover; 18 Remove deleting nothing / deleting a file of another coin; 19 Manage Photos on a draft back to session only; 20 the Ledger counting an intact Set's children; 21 Add Set left out of `activeEditScreen`; 22 Done not promoted at the count; 23 Reject skipping the All read. Plus the refactor check above.
+
+Gate: ONE full npm test for Stage 2, after the affected suites and controls, before the push for TEST 2. If TEST 2 passes with no code change it is the merge gate; if TEST 2 needs code fixes, one more full run at the merge (2 in all; said up front per the one-run rule). Baseline to compare: 5425 / the 3 accepted Chromium flow-start failures (CR4-child-edit, CR4-child-manage, DK6) / 0 on 119 suites at `6e86f56`; expected after: 122 suites.
+
+### 4.11 Size
+
+L. app.html about +1,400 to +1,900 lines net (Stage 1 was +842 net): Finish and its screen / result / Docket / Reject / launch rule about 900-1,100; names, subsets, labels, S2-1, S2-8 about 300-400; Ledger, Details photo, F-2, F-4, Purchase Date, R1-a / b about 200-300. 3 new suites (about 200-270 checks), 3 fi_ sweeps added, about 10 suites updated. One branch (this one), TEST 2, one merge.
+
+### 4.12 TEST 2 (Ray: S25, a TEST deploy of `claude/set-build-cf`, _Testing; a TEST deploy replaces LIVE until main is deployed again, so redeploy main afterwards)
+
+Before: Docket > Check files and rows on _Testing, and note the Set drafts the Docket lists (TEST 1's and the (cq) + (cp) fix TEST's).
+1. Finish set on TEST 1's S-2015-CM-01 Set (3 coins, ready): the Finish screen lists the parent and 3 coins; pick the parent Finish (it starts at the coins' common Finish); Finish set. Result: every row with its sheet row. On _Testing All: the parent (Multiple, SetID S-2015-CM-01, Finish, FaceValue, Cost, date, seller, storage); the 3 coins (CoinID, SetID, OriginSetID = the parent, no Cost, the parent's storage). Photos rows on each coin's own id (`_obverse_cropped` with `_original` as OriginalFilename); the Receipts row on the parent; files in CoinPhotos / CoinReceipts; Staging/{id}/ holds only set.json.
+2. Set Details: each coin's thumbnail under "Coins in this Set"; on a coin, the "Belongs to" chip; the Set's photo shown whole (not cut to a square); tap opens it full size.
+3. A not-tracked Set (TEST 1 step 10's OFF Set): Finish writes the parent only; its Package pair as `{id}_ogp_front.jpg` / `_ogp_back.jpg` if new, old names renamed if old-shape.
+4. A Set with a coin missing Finish or Category: Finish set refuses and names the coin; Edit it, then Finish.
+5. Airplane mode right after the result shows the parent row (or tap Finish, then airplane mode within a few seconds): the result says what stopped. Back online, Finish again: no second row anywhere; the result lists every row.
+6. Double tap Finish set: one set of rows.
+7. Reject on a Set not on All: confirm, its Staging folder is gone. Reject on a finished Set's card (if offered) or one whose parent is on All: refused, saying why.
+8. New Set, Track ON, 2 coins: in "Set photos & documents" the Package pair, the Whole set pair, one COA; two subsets "Philadelphia" / "Denver" each with Front and Back (Philadelphia count 1, Denver count 1). Staging names: `{id}_ogp_front.jpg`, `{id}_ogp_back.jpg`, `{id}_set_front.jpg`, `{id}_set_back.jpg`, `{id}_coa_01.jpg`, `{id}_sg1_front.jpg` … `{id}_sg2_back.jpg`. Save the 2 coins; Done is the main button once 2 are saved (F-2); Done opens the Finish screen; Finish. Photos rows: Whole set pair SubGroupID blank; subsets SubGroupID sg1 / sg2 with Label "Philadelphia" / "Denver"; Details and Manage Photos read "Whole set — front", "Philadelphia — front" etc.
+9. Track OFF with two subsets (names, photos, no counts): set.json lists the subsets and their photos; Finish writes the parent and the photos rows as in step 8.
+10. A subset with photos and no name: Reserve refuses and names the row.
+11. A subset photo whose Label you typed (Manage Photos on the draft): after Finish its Label is yours, not the subset name.
+12. Receipt: "an order with other items" with Seller and Purchase Date: Staging holds `Seller_YYYY-MM-DD_receipt.pdf`; after Finish CoinReceipts holds it and the Receipts row is on the parent. Without a Seller: Reserve says what is missing. "This Set only": `{id}_receipt.pdf` in Staging.
+13. Manage Photos on a DRAFT Set (In Progress Sets 📷): add an Other photo: it is in Staging/{id}/ and set.json at once; ✕ asks and removes it (file gone from Staging).
+14. Remove the last coin of a draft: the confirm says its photos are deleted; Staging no longer holds that coin's files.
+15. Add Set before Reserve, with a typed name and a picked photo: Back -> "Discard unsaved edits?"; Keep editing keeps both; also Close Drawer and tapping another drawer; Discard leaves and loses them. A fresh Add Set with nothing typed leaves at once.
+16. Purchase Date is inside Purchase Details again; the collapsed row shows it; a Set finished with no date shows the warning but finishes.
+17. Ledger on a Set whose parent has a Value and whose children have Values or melt: the tiles count the Set once (compare before / after on _Testing; item count unchanged).
+18. Docket: a ready Set is in Staging with Finish set, Edit and Reject; nothing in Awaiting Copilot Research for it; the research entry after Finish (if the Set had no SetID or GSID) is one Docket entry.
+19. Leftovers: finish or Reject EVERY Set draft the Docket and In Progress Sets still list on _Testing (TEST 1's steps 6, 7, 9, 10-12 Sets; the fix TEST's; the Build 131 re-test drafts). Old-shape ones: Finish moves their files under the new names (step 3). None may stay ready or half-finished.
+20. Docket > Check files and rows: nothing new compared with the "Before" run.
+After merge and the LIVE deploy (and Ray's Copilot_Rules B7, B8, B10, B11 change, done BEFORE the first LIVE Finish): the first real Set on LIVE, with the save log Copy.
+
+### 4.13 QUESTIONS for Ray (recommendation in brackets)
+
+- S2Q1 The parent's Finish (R5) is picked on the Finish screen (Lookup_Finishes with Various), starting at the coins' common Finish, else Various; a not-tracked Set starts blank and must be picked; stored in set.json when Finish starts. [yes]
+- S2Q2 Edit on a ready Set opens the coins screen (tracked) or Step 1's resume (not tracked). Editing a saved coin keeps it ready; adding or removing a coin puts it back to Draft, and Done is needed again. [yes]
+- S2Q3 Q7's storage on the coins: copied from the parent, shown on the Finish screen, not editable per coin before Finish (Edit Coin on a coin afterwards). [yes]
+- S2Q4 "An order with other items" needs Seller and Purchase Date before Reserve, since the name is made at the Staging save (S2-8). [yes]
+- S2Q5 The receipt's CoinReceipts name is chosen once at Finish: the Staging name when free; same bytes there = shared (ReceiptID reused); different bytes = `_02`. [yes]
+- S2Q6 The Docket gap row becomes "No Set photos yet" (no photos at all) instead of the Package-front check; old dismissals carry over. [yes]
+- S2Q7 Manage Photos on a Set draft saves at once into Staging and set.json; its ✕ asks and deletes the Staging file. [yes]
+- S2Q8 Removing the last coin deletes its photos from Staging (your 30 Nov ask), after the confirm; invariant 9's wording names it. [yes]
+- S2Q9 Expected count with subsets: tracked and any subset count > 0 = the sum of subset counts (coins assigned to subsets); otherwise the Expected count field. [yes]
+- S2Q10 Old-shape Set photos are renamed at the move (`set.jpg` -> `_ogp_front`, `_ogp_reverse` -> `_ogp_back`, whole-set `_obverse` / `_reverse` -> `_set_front` / `_set_back`, `_sg1_obverse` -> `_sg1_front`); old coin files keep their names. [yes]
+- S2Q11 set.json is written after every row (the progress record; one small Staging write per row). [yes]
+- S2Q12 The Ledger leaves out a child only while its parent is owned and in the list; a child of a sold parent counts again. [yes]
+- S2Q13 Done goes straight to the Finish screen (Finish later from the Docket is still possible: Back from the screen). [yes]
+- S2Q14 Full npm test: one before TEST 2; a second only if TEST 2 needs code fixes. [yes]
+- S2Q15 main's CLAUDE.md "Current state" still says this branch waits on TEST 1: may I push one docs-only commit to main saying TEST 1 passed and Revision 4 waits for your go-ahead? [yes]
+
+### 4.14 CONCERNS
+
+1. The Promote refactor (`promoteValuesToAllSheetInStep`) touches LIVE's most-used write path. Guard: every Promote suite and the fi_promote / fi_force_add / fi_mark_promoted KNOWN lists unchanged, plus negative controls 8-10 run against Promote as well as Finish.
+2. Invariant 2 gains SetID in `writeNewRowKeyCells` (new verified-blank rows only; already DECIDED in CLAUDE.md); invariant 9 gains two Staging-only deletes after a confirm (Remove last coin, Manage Photos ✕ on a draft); invariant 8 gains `setFinishInFlight`; invariant 16 gains "Finish sets Promoted itself". Written at the merge.
+3. Copilot_Rules B7, B8, B10, B11 must say "not for a Set the app finished" BEFORE the first LIVE Finish, or Copilot may add All / Photos / Receipts rows the app already wrote. That is Ray's Copilot action at the merge; the merge report will repeat it.
+4. D5 changes LIVE's Ledger figures (19 Sets with FaceValue on parent and children, and Sets with a parent Value plus child Values / melt). Expected by Ray's rule, but the tiles will drop visibly.
+5. A Finish whose rows landed but whose final set.json write failed still reads "Ready to finish" (Finish again adopts every row and writes nothing new); until then Docket > Check files and rows reports "on All but its draft is still open". Correct but confusing for a moment.
+6. Time: each row has the 1.5 s relook and its own verify reads; a 10-coin Set is about 11 rows, so 1-2 minutes on mobile data. Faster needs batching rows, which is out of scope (Build 8's deadlines will cover Finish's requests).
+7. Old Set drafts on LIVE: unknown how many; Ray's open action (B-1) checks them. An old coin with no Finish / Category blocks Finish until edited (by design).
+8. Reading Graph lag (bi) and the 5-minute wait after an Excel / Copilot edit apply to Finish like any save; nothing new is covered.
+9. The 3 accepted Chromium flow-start failures stay, named in the gate report.
+10. A TEST deploy replaces LIVE until main is deployed again.
 
 ## 1. What Add Set's flow becomes, screen by screen
 
