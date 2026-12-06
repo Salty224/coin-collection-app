@@ -52,7 +52,7 @@ New questions (recommendation in brackets):
 
 Ray's answers to R1-R8 (30 Nov 2026): R1 yes, plus a `CoinID` column on DB_SetComposition (appended after Status, column I; Copilot fills a Set's rows just before Ray adds that Set; the app reads it first when filled; a Qty 2 slot's coins share it); R2 yes; R3 yes (the odd rows on BACKLOG (cm)); R4 yes; R5 yes (replaces Q6 for the parent); R6 yes; R7 yes; R8 as proposed (Ray's eBay form is "ebay/name"; the app never rewrites existing values; Ray has Copilot clean up the links and spellings). The Copilot_Rules B7, B8, B10, B11 changes are Ray's action after the merge. Go-ahead: build Stage 1 on one branch, one full gate, push, stop for TEST 1, no merge.
 
-Status (6 Dec 2026): TEST 1 PASSED (steps 1-12 and 10b, Build 141 `87eb9b9`); Revision 4 = the Stage 2 full plan; Ray answered S2Q1-S2Q15 (Q3 and Q4 changed, recorded at the end of 4.13) and gave the go-ahead to build Stage 2 on this branch (no merge). Status (5 Dec 2026): this branch merged main (with the (cq) + (cp) fix, merged 5 Dec after Ray's TEST); Ray's 5 Dec notes added as S2-8 and S2-9. Status (3 Dec 2026, later): Revision 3 added (Ray's decisions D1-D8; Stage 2 gains S2-7, subsets; TEST 2 steps 17-21; questions S-Q1 to S-Q6). Revision 2 added (AY-00761 investigation; Stage 2 gains S2-1 to S2-4; FaceValue rule); TEST 1 has 3 new steps (10-12). Earlier status (30 Nov 2026): Stage 1 BUILT on `claude/set-build-cf`, waiting on Ray's TEST 1 (write-up and TEST steps: docs/ref/ADD_SET.md "Set build, Stage 1"). Stage 2 not started; it starts only after Ray's TEST 1 results.
+Status (6 Dec 2026, later): Stage 2 BUILT on this branch, NOT merged, waiting on Ray's TEST 2 (4.12 as adjusted in the branch report); differences from Revision 4 in 4.15. Status (6 Dec 2026): TEST 1 PASSED (steps 1-12 and 10b, Build 141 `87eb9b9`); Revision 4 = the Stage 2 full plan; Ray answered S2Q1-S2Q15 (Q3 and Q4 changed, recorded at the end of 4.13) and gave the go-ahead to build Stage 2 on this branch (no merge). Status (5 Dec 2026): this branch merged main (with the (cq) + (cp) fix, merged 5 Dec after Ray's TEST); Ray's 5 Dec notes added as S2-8 and S2-9. Status (3 Dec 2026, later): Revision 3 added (Ray's decisions D1-D8; Stage 2 gains S2-7, subsets; TEST 2 steps 17-21; questions S-Q1 to S-Q6). Revision 2 added (AY-00761 investigation; Stage 2 gains S2-1 to S2-4; FaceValue rule); TEST 1 has 3 new steps (10-12). Earlier status (30 Nov 2026): Stage 1 BUILT on `claude/set-build-cf`, waiting on Ray's TEST 1 (write-up and TEST steps: docs/ref/ADD_SET.md "Set build, Stage 1"). Stage 2 not started; it starts only after Ray's TEST 1 results.
 
 Ray's answers to the Stage 1 report (30 Nov 2026): Q1 yes: the 3 Chromium "flow-start" failures (verify_addcoin_shared_photos CR4-child-edit, CR4-child-manage, DK6: this container's Chromium reports justify-content "flow-start" for the COA strip; they fail the same on unchanged main) are accepted, ONLY those 3, and every gate report names them; any other failure is a real failure; the check is never loosened; BACKLOG (cn) rechecks that assertion on another browser. Q2 yes: Ray runs TEST 1, with a step added for a Qty 2 slot (step 9 in ADD_SET.md). Corrections: BACKLOG (cm) mostly done by Copilot on 29 Nov (marked there); _Testing's workbook may predate 21 Nov and lack DB_SetComposition rows 2311-2313, so a TEST 1 step 1 with no coin list is the data, not the code.
 
@@ -337,6 +337,18 @@ F-4 confirmed: the Add Set leave guard before Reserve covers the screen's Back, 
 8. Reading Graph lag (bi) and the 5-minute wait after an Excel / Copilot edit apply to Finish like any save; nothing new is covered.
 9. The 3 accepted Chromium flow-start failures stay, named in the gate report.
 10. A TEST deploy replaces LIVE until main is deployed again.
+
+### 4.15 Built (6 Dec 2026): what differs from this plan, and why
+Stage 2 is built on this branch (write-up: docs/ref/ADD_SET.md "Set build, Stage 2"), waiting on TEST 2. Differences:
+1. S2Q7: Manage Photos on a Set draft waits for Save (like every saved record, invariant 10), not save-at-once. One Save makes one set.json write; a lost answer is safe to Save again. Its ✕ still asks.
+2. Q5's Re-check flag for a coin with no CoinID uses the Docket's Add Coin entry (kind "no-db-coins-match"), not `flagCoinIdNeedsRelink`, whose kind and wording are for an edited owned coin.
+3. Ray's Q4: the order receipt's name is made at Finish when Seller or date is blank at Reserve (Staging `{id}_receipt.pdf`, `receiptFor` "order" kept).
+4. Ray's Q3: coin storage is editable per coin on the Finish screen.
+5. fi_finish_set leaves `finishProgress` and `researchEntryId` out of its set.json comparison (row numbers can differ after a failed claim; FS-8 and FS-12 check the progress record itself).
+6. Remove's fi sweep: a failed delete leaves the file and the toast names it; the retry stands for Ray deleting that named file by hand. A Remove whose set.json answer was lost is finished by tapping Remove again (found by the sweep, fixed).
+7. D5 also leaves the in-Set coins out of the "no value" count.
+8. "Not showing yet" (KEYS_NOT_VISIBLE_YET) says "Tap Finish set again", not Promote's wording.
+9. Negative control 24 added (the lost-answer Remove).
 
 ## 1. What Add Set's flow becomes, screen by screen
 
