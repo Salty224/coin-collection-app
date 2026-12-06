@@ -175,7 +175,8 @@ module.exports = defineSuite("silent-loss-cq-cp", async ({ check, selfCheck, ope
   ok("Q1 the widget lists only the 2 COA (not the Package or Whole set pairs): " + JSON.stringify(Q1.grid),
     JSON.stringify(Q1.grid) === JSON.stringify(["COA / certificate", "COA / certificate"]));
   ok("Q1 ...and Reserve saves the Whole set pair, the Package front and the COA left after Q3: " + JSON.stringify(S),
-    S.whole === "set.jpg" && JSON.stringify(S.photos) === JSON.stringify(["subgroup_obverse:AY-00501_obverse.jpg", "subgroup_reverse:AY-00501_reverse.jpg", "coa:AY-00501_coa_01.jpg"]));
+    // (Set build Stage 2, S2-3) the Package front is a gallery photo under its new name; the Whole set pair is _set_front / _set_back
+    S.whole === "" && JSON.stringify(S.photos) === JSON.stringify(["ogp_obverse:AY-00501_ogp_front.jpg", "subgroup_obverse:AY-00501_set_front.jpg", "subgroup_reverse:AY-00501_set_back.jpg", "coa:AY-00501_coa_01.jpg"]));
   ok("Q2 the widget's picker offers only COA and Other: " + JSON.stringify(Q2),
     Q2.length === 2 && /COA/.test(Q2[0] + Q2[1]) && /Other/.test(Q2[0] + Q2[1]));
   ok("Q3 its ✕ asks; Cancel keeps; Remove takes off the tapped (first) COA, not another, after a change elsewhere; the Whole set pair stays: " + JSON.stringify(Q3),
@@ -210,7 +211,7 @@ module.exports = defineSuite("silent-loss-cq-cp", async ({ check, selfCheck, ope
     return { asked, afterCancel, afterRemove, noPhotos };
   });
   ok("Q6 a sub-group row's ✕ asks when it has photos (Cancel keeps row and photo; Remove takes both); with none it just goes: " + JSON.stringify(Q6),
-    Q6.asked.open && Q6.asked.title === "Remove sub-group?" && /Philadelphia/.test(Q6.asked.body) && /1 photo/.test(Q6.asked.body) &&
+    Q6.asked.open && Q6.asked.title === "Remove subset?" && /Philadelphia/.test(Q6.asked.body) && /1 photo/.test(Q6.asked.body) &&
     Q6.afterCancel.rows === 2 && Q6.afterCancel.photos === 1 && Q6.afterRemove.rows === 1 && Q6.afterRemove.photos === 0 &&
     !Q6.noPhotos.asked && Q6.noPhotos.rows === 0);
 
@@ -231,7 +232,7 @@ module.exports = defineSuite("silent-loss-cq-cp", async ({ check, selfCheck, ope
     return { preparing, btn, receipt: f.draft && f.draft.receiptPhoto, files: f.keys, toast: T.toasts.join(" / ") };
   });
   ok("R1 Add Set: Reserve during the wrap waits ('Preparing the receipt…') and saves the receipt: " + JSON.stringify(R1),
-    R1.preparing === "Preparing the receipt…" && /Preparing the receipt/.test(R1.btn) && R1.receipt === "receipt.pdf" && R1.files.includes("receipt.pdf") && /with 1 file/.test(R1.toast));
+    R1.preparing === "Preparing the receipt…" && /Preparing the receipt/.test(R1.btn) && R1.receipt === "AY-00501_receipt.pdf" && R1.files.includes("AY-00501_receipt.pdf") && /with 1 file/.test(R1.toast));
 
   // ---------- R2: Add Coin, Save to Staging during the wrap ----------
   const R2 = await page.evaluate(async () => {
@@ -290,7 +291,10 @@ module.exports = defineSuite("silent-loss-cq-cp", async ({ check, selfCheck, ope
     __setReceiptWrapDelayForTest(400);
     await T.pickReceipt("addSetReceiptLibraryInput");
     await T.wait(() => receiptWrapsPending());
-    navigate("addset"); // a fresh Add Set resets the slot meanwhile
+    // A fresh Add Set resets the slot meanwhile. navigateNow: since F-4
+    // (set build Stage 2) navigate() would first ask about the unsaved
+    // receipt; this checks the reset itself, not the guard.
+    navigateNow("addset");
     await T.wait(() => !receiptWrapsPending());
     await T.sleep(700);
     __setReceiptWrapDelayForTest(0);

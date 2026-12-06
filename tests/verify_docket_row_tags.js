@@ -74,30 +74,36 @@ module.exports = defineSuite("docket-row-tags", async ({ ok, openApp, PHONE }) =
   ok(C.tagText === "Handed Off", "C1 a coin draft marked ready is tagged \"Handed Off\"");
   ok(/docket-tag-handoff/.test(C.tagClass || ""), "C2 ... with the handoff-specific tag class");
 
-  // ---------- D. A Complete Set draft also tags "Handed Off" ----------
+  // ---------- D. A ready Set (SET_STATUS.COMPLETE) is in Staging now ----------
+  // Set build Stage 2 (Revision 4, 4.2 "Docket"): a Set marked ready waits in
+  // Staging with Finish set / Edit / Reject; it is no longer a bare
+  // "Handed Off" row in Research (the app finishes it itself).
   const D = await page.evaluate(async () => {
     const mock = createMockGraphClient({});
     __setGraphClientForTest(mock);
     const base = writePaths().stagingBase;
     await mock.uploadJson(base + "/AY-04002/set.json", {
       type: "set", version: 1, collectionID: "AY-04002", setName: "Test Set",
-      status: "Complete — pending research", children: [], expectedChildCount: 0,
+      status: SET_STATUS.COMPLETE, children: [], expectedChildCount: 0,
       confirmedChildCount: 0, createdDate: new Date().toISOString(),
       wholeSetPhoto: true, dismissedGaps: []
     });
     await renderNeedsAttentionHub();
     await new Promise(r => setTimeout(r, 250));
-    const row = [...document.querySelectorAll('#docketResearchContainer .wish-item')]
-      .find(r => /AY-04002/.test(r.textContent));
+    const find = sel => [...document.querySelectorAll(sel + ' .wish-item')].find(r => /AY-04002/.test(r.textContent));
+    const row = find('#docketStagingContainer');
     const res = {
       found: !!row,
-      tagText: row && row.querySelector('.docket-tag') && row.querySelector('.docket-tag').textContent
+      inResearch: !!find('#docketResearchContainer'),
+      tag: !!(row && row.querySelector('.docket-tag')),
+      buttons: row ? [...row.querySelectorAll('button')].map(b => b.textContent.trim()) : []
     };
     __setGraphClientForTest(null);
     return res;
   });
-  ok(D.found, "D0 sanity: the Complete Set draft renders in Research");
-  ok(D.tagText === "Handed Off", "D1 a Complete Set draft (finished capture, pending research) is also tagged \"Handed Off\"");
+  ok(D.found, "D0 sanity: the ready Set draft renders in Staging", D);
+  ok(!D.inResearch && !D.tag && D.buttons.join("|") === "Finish set|Edit|Reject",
+    "D1 a ready Set is listed once, in Staging, untagged, with Finish set, Edit and Reject", D);
 
   // ---------- E. Staging/Other rows never carry a Research-section tag ----------
   const E = await page.evaluate(async () => {

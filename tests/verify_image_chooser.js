@@ -174,7 +174,7 @@ async function setup(page) {
         __setCoinPhotoCacheForTest("AY-00090_obverse.jpg", url());
         __setCoinPhotoCacheForTest("AY-00090_coa_01.jpg", url());
         delete galleryStore[this.set.id];
-        // A named sub-group, so the Sub-groups section renders a pair.
+        // A named sub-group, so the Subsets section (S2-7 name) renders a pair.
         galleryFor(this.set.id).push({ type: "subgroup_reverse", subGroupId: "SG-P", url: url(),
           filename: "AY-00090_SG-P_reverse.jpg", caption: "" });
         closeImageSourceChooser();
@@ -390,7 +390,7 @@ module.exports = defineSuite("image-chooser", async ({ ok, openApp, PHONE, TABLE
       const other = sec(/Other photos/);
       const receipt = document.getElementById("editSetReceiptCameraInput");
       return {
-        whole: pair(/Whole set/), sub: pair(/Sub-groups/),
+        whole: pair(/Whole set/), sub: pair(/Subsets/),
         coa: { thumbs: coa ? coa.querySelectorAll(".gc-thumb").length : 0,
                order: coaThumb && [...coaThumb.children].map(c => c.classList.contains("gc-img") ? "photo"
                  : c.classList.contains("gc-label-line") ? "label" : c.dataset.role === "replace" ? "replace" : null).filter(Boolean),

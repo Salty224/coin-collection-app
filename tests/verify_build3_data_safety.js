@@ -417,7 +417,7 @@ module.exports = defineSuite("build3-data-safety", async ({ check, selfCheck, op
       const add = (type, tag, extra) => { const b = B.tagged(tag, 400); addGalleryEntry(ADDSET_GALLERY_ID, Object.assign({ type, blob: b, url: URL.createObjectURL(b), caption: "" }, extra || {})); return b; };
       add("subgroup_obverse", "wsf", { subGroupId: DEFAULT_SUBGROUP_ID });
       add("subgroup_reverse", "wsb", { subGroupId: DEFAULT_SUBGROUP_ID });
-      addSetPhotoFiles.whole = add("ogp_obverse", "ogpf"); // what the Package front slot's onChange does
+      add("ogp_obverse", "ogpf"); // (Set build Stage 2, S2-3) the Package front is a gallery photo like the back
       add("ogp_reverse", "ogpb");
       add("coa", "coa1", { caption: "Certificate" });
       await startSetCapture();
@@ -436,16 +436,16 @@ module.exports = defineSuite("build3-data-safety", async ({ check, selfCheck, op
     } finally { window.showToast = prevToast; }
   });
   ok("S1 Add Set's start saves every photo of its photo section, set.json lists them, the toast counts 5 files: " + JSON.stringify({ files: S.files, toast: S.toast }),
-    JSON.stringify(S.files) === JSON.stringify(["AY-00501_coa_01.jpg", "AY-00501_obverse.jpg", "AY-00501_ogp_reverse.jpg", "AY-00501_reverse.jpg", "set.jpg", "set.json"]) &&
+    JSON.stringify(S.files) === JSON.stringify(["AY-00501_coa_01.jpg", "AY-00501_ogp_back.jpg", "AY-00501_ogp_front.jpg", "AY-00501_set_back.jpg", "AY-00501_set_front.jpg", "set.json"]) &&
     JSON.stringify(S.photos.map(p => p.type + ":" + p.filename + ":" + p.subGroupId)) === JSON.stringify([
-      "subgroup_obverse:AY-00501_obverse.jpg:" + "__default__", "subgroup_reverse:AY-00501_reverse.jpg:__default__",
-      "ogp_reverse:AY-00501_ogp_reverse.jpg:", "coa:AY-00501_coa_01.jpg:"]) &&
+      "subgroup_obverse:AY-00501_set_front.jpg:" + "__default__", "subgroup_reverse:AY-00501_set_back.jpg:__default__",
+      "ogp_obverse:AY-00501_ogp_front.jpg:", "ogp_reverse:AY-00501_ogp_back.jpg:", "coa:AY-00501_coa_01.jpg:"]) &&
     /^Reserved AY-00501 — set saved \(not tracked coin-by-coin\), with 5 files\.$/.test(S.toast));
   ok("S2 a promotion moves them to CoinPhotos and writes a Photos row for each (with the COA's label): " + JSON.stringify({ moved: S.moved, rows: S.rows }),
-    JSON.stringify(S.moved) === JSON.stringify(["AY-00501_coa_01.jpg", "AY-00501_obverse.jpg", "AY-00501_ogp_reverse.jpg", "AY-00501_reverse.jpg", "AY-00501_set.jpg"]) &&
+    JSON.stringify(S.moved) === JSON.stringify(["AY-00501_coa_01.jpg", "AY-00501_ogp_back.jpg", "AY-00501_ogp_front.jpg", "AY-00501_set_back.jpg", "AY-00501_set_front.jpg"]) &&
     S.rows.length === 5 && S.rows.some(r => /^COA:AY-00501_coa_01\.jpg:Certificate$/.test(r)) && S.movedFlag === true);
   ok("S3 the start is in the save log with what it saved: " + JSON.stringify(S.log),
-    S.log.label === "Add Set: reserve and save" && S.log.outcome === "saved: reserved AY-00501, with 5 files");
+    S.log.label === "Add Set: reserve and save" && S.log.outcome === "saved: reserved AY-00501, with 5 files: AY-00501_set_front.jpg, AY-00501_set_back.jpg, AY-00501_ogp_front.jpg, AY-00501_ogp_back.jpg, AY-00501_coa_01.jpg");
 
   // ---------- B: the save log (B1) ----------
   const B = await page.evaluate(async () => {

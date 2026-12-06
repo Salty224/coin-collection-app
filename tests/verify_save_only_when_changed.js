@@ -989,8 +989,8 @@ module.exports = defineSuite("save-only-when-changed", async ({ check, selfCheck
     note: document.getElementById("addSetMatchNote").textContent }));
   ok("K1 control: with no deep link, a matching product code fills Add Set's Name and Year (so the protection below is what is being tested)",
     /Silver Proof Set/.test(K0.name) && K0.year === "2021", K0);
-  ok("K2 the Sets-checklist deep link prefills Name and Year and marks both touched; Add Set is not a leave-guard screen",
-    /Proof Set/.test(K1.name) && K1.year === "2019" && K1.touched[0] === true && K1.touched[1] === true && K1.addCoinGuard === null, K1);
+  ok("K2 the Sets-checklist deep link prefills Name and Year and marks both touched; Add Set is a leave-guard screen (F-4, set build Stage 2: before Reserve)",
+    /Proof Set/.test(K1.name) && K1.year === "2019" && K1.touched[0] === true && K1.touched[1] === true && K1.addCoinGuard === "addset", K1);
   ok("K3 a product code entered after the deep link matches the catalog but does NOT overwrite Name or Year",
     /Matched DB_Sets/.test(K2.note) && K2.name === K1.name && K2.year === "2019", [K1, K2]);
   await page.evaluate(() => { LIVE_DB_SETS = null; setChecklistContext = null; });

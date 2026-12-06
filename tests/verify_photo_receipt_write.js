@@ -74,8 +74,10 @@ module.exports = defineSuite("photo-receipt-write", async ({ ok, openApp, PHONE,
   ok(A.other === "AY-00001_other_01.jpg", "A5 'other' also uses its full type word");
   ok(A.coa === "AY-00001_coa_02.jpg", "A6 COA indexes from 1, zero-padded");
   ok(A.slab === "AY-00001_slab_obverse.jpg", "A7 single-instance type takes no index");
-  ok(A.sgDefault === "AY-00022_obverse.jpg", "A8 implicit default sub-group adds no namespace");
-  ok(A.sgNamed === "AY-00022_sg2_obverse.jpg", "A9 a NAMED sub-group is namespaced");
+  // (Set build Stage 2, S2-3 / D3) New files only: the Whole set pair is
+  // {id}_set_front, a subset's {id}_sg2_front; never a coin-like {id}_obverse.
+  ok(A.sgDefault === "AY-00022_set_front.jpg", "A8 the implicit default sub-group (the Whole set) is {id}_set_front, never {id}_obverse: " + A.sgDefault);
+  ok(A.sgNamed === "AY-00022_sg2_front.jpg", "A9 a NAMED subset is namespaced, front not obverse: " + A.sgNamed);
   ok(!JSON.stringify(A).includes(".png"), "A10 nothing still names a .png");
 
   // ---------- B. PhotoType vocabulary ---------------------------------

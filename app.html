@@ -140,6 +140,12 @@
      up-one-level logic via navBackHandler. The year-picker's Back is a widget
      control (decade↔year), NOT nav chrome, so it stays visible. */
   .back-link:not(#yearPickerBackBtn) { display: none; }
+  .save-btn.set-step-secondary { background: var(--bg-elevated); color: var(--gold-bright); border: 1px solid var(--case-border); margin-top: 10px; }
+  .save-btn.set-step-first { margin-top: 0; }
+  .set-finish-step { margin-top: 10px; font-size: 14px; font-weight: 600; min-height: 1.4em; }
+  .set-finish-block { margin-top: 6px; font-size: 13px; color: var(--danger, #b3261e); }
+  .set-finish-warn { margin-top: 6px; font-size: 13px; color: var(--text-muted); }
+  .set-finish-result ul { margin: 8px 0 0; padding-left: 18px; font-size: 13px; }
 
   /* ---------- Museum-case card ---------- */
   .case {
@@ -2359,6 +2365,9 @@
     color: var(--text-muted); font-family: inherit; font-size: 11px; cursor: pointer;
   }
   .sg-photos-btn.has-photos { border-style: solid; border-color: var(--gold); color: var(--gold-bright); }
+  /* (Set build Stage 2, S2-7) Subsets are always shown; a coin count only when tracked. */
+  #view-addset:not(.addset-tracked) #addSetSubGroups .sg-count,
+  #view-addset:not(.addset-tracked) .addset-tracked-only { display: none; }
   /* Side-by-side on anything roomy; stacks under ~360px of panel width. */
   .sg-photo-pair { display: flex; gap: 10px; }
   .sg-photo-pair .sg-photo-slot { flex: 1; text-align: center; }
@@ -2914,13 +2923,14 @@
     margin: 0 auto 14px;
     border-radius: 10px;
     border: 1px solid var(--case-border);
-    background: var(--bg-elevated) center/cover no-repeat;
+    background: var(--bg-elevated) center/contain no-repeat;
     display: flex;
     align-items: center;
     justify-content: center;
     font-size: 56px;
     color: var(--text-muted);
   }
+  .set-static-photo.has-photo { cursor: zoom-in; }
   .set-static-photo.hidden { display: none; }
 
   /* Detail title row + its prev/next step arrows (item 7). */
@@ -5035,27 +5045,27 @@
         <div id="addSetIndividualTrackingFields">
           <label for="addSetExpectedCount">Expected coin count (your own count)</label>
           <input type="number" id="addSetExpectedCount" inputmode="numeric" placeholder="e.g. 8">
-
-          <div class="section-label">Sub-groups (optional)</div>
-          <p style="font-size:12px; color:var(--text-muted); margin-top:0;">
-            e.g. "Philadelphia" / "Denver" for a Mint Set. If used, the expected count is
-            per sub-group and each coin belongs to exactly one. Leave empty for a flat set.
-            Each sub-group can carry its own front/back photos — separate from the
-            whole-set photos in Set photos &amp; documents below.
-          </p>
-          <div id="addSetSubGroups"></div>
-          <button type="button" id="addSetAddSubGroupBtn" class="save-btn" style="background:var(--bg-elevated); color:var(--gold-bright); border:1px solid var(--case-border); margin-top:8px;">+ Add a sub-group</button>
         </div>
+
+        <!-- (Set build Stage 2, S2-7 / D4) Subsets are shown whether or not
+             coins are tracked: each has a name and its own Front / Back pair;
+             a tracked Set's subset may also take a coin count (blank or 0 =
+             photos only). -->
+        <div class="section-label">Subsets (optional)</div>
+        <p style="font-size:12px; color:var(--text-muted); margin-top:0;" id="addSetSubsetsNote">
+          e.g. "Philadelphia" / "Denver" for a Mint Set. Each subset has a name and its own
+          front / back photos (📷 on its row), separate from the Whole set photos in
+          Set photos &amp; documents below.
+          <span class="addset-tracked-only">With coins tracked, give a subset a coin count to put coins in it; blank or 0 = photos only.</span>
+        </p>
+        <div id="addSetSubGroups"></div>
+        <button type="button" id="addSetAddSubGroupBtn" class="save-btn" style="background:var(--bg-elevated); color:var(--gold-bright); border:1px solid var(--case-border); margin-top:8px;">+ Add a subset</button>
 
         <!-- Purchase Details / Storage drill-downs — same replace-the-screen
              pattern (and the same field set + labels) Add Coin uses, so
              adding a Set feels like adding a coin rather than a thinner
              separate form. Field labels deliberately match Edit Set's
              existing ones so the create and edit forms agree. -->
-        <!-- (Set build, Stage 1) Purchase Date sits on the main view, not
-             only in the Purchase Details drill-down: AY-00760's stayed blank. -->
-        <label for="addSetPurchaseDate">Purchase Date</label>
-        <input type="date" id="addSetPurchaseDate">
         <div class="case form-row" id="addSetPurchaseInfoRow">
           <span class="fr-icon">💵</span>
           <div class="fr-info">
@@ -5124,6 +5134,12 @@
                 <input type="number" step="0.01" id="addSetShippingCost" placeholder="e.g. 12.50">
               </div>
 
+          <!-- (Set build Stage 2) Back under Purchase Details (Ray, 6 Dec;
+               Stage 1 had moved it to the main view). The collapsed row's
+               summary shows it; Finish warns when it is blank. -->
+          <label for="addSetPurchaseDate">Purchase Date</label>
+          <input type="date" id="addSetPurchaseDate">
+
           <label>Vendor / Seller</label>
           <input type="text" id="addSetVendor" placeholder="e.g. eBay seller, local shop name">
 
@@ -5147,6 +5163,12 @@
             <button type="button" class="receipt-binder-btn" id="addSetReceiptBinderBtn">📒 Not scanned, paper in binder</button>
             <input type="file" id="addSetReceiptCameraInput" accept="image/*" capture="environment">
             <input type="file" id="addSetReceiptLibraryInput" accept="image/*,application/pdf">
+          </div>
+          <!-- (Set build Stage 2, S2-8 / Q11) Decides the receipt's file name. -->
+          <div class="addset-receipt-for" id="addSetReceiptForRow" style="margin-top:10px; font-size:13px;">
+            <div style="color:var(--text-muted); font-size:12px; margin-bottom:4px;">This receipt is for:</div>
+            <label style="display:block; margin:0 0 4px;"><input type="radio" name="addSetReceiptFor" value="set" id="addSetReceiptForSet" checked> this Set only</label>
+            <label style="display:block; margin:0;"><input type="radio" name="addSetReceiptFor" value="order" id="addSetReceiptForOrder"> an order with other items</label>
           </div>
 
           <button class="save-btn" id="addSetPurchaseDoneBtn">Done</button>
@@ -5197,7 +5219,7 @@
         <p class="placeholder-note" id="addSetChildNextNote" style="margin-top:10px;"></p>
 
         <button class="save-btn" id="addSetChildSaveBtn">Add coin</button>
-        <button type="button" class="save-btn" id="addSetChildDoneBtn" style="background:var(--bg-elevated); color:var(--gold-bright); border:1px solid var(--case-border); margin-top:10px;">Done — ready to finish</button>
+        <button type="button" class="save-btn set-step-secondary" id="addSetChildDoneBtn">Done — ready to finish</button>
         <button type="button" class="save-btn" id="addSetChildPauseBtn" style="background:none; color:var(--text-muted); border:none; margin-top:4px;">Leave for now — the Set stays a Draft</button>
         <p class="placeholder-note" id="addSetChildNote"></p>
       </section>
@@ -5213,6 +5235,22 @@
         <div id="inProgressSetsContainer"></div>
         <p class="placeholder-note" id="inProgressSetsEmptyNote" style="display:none;">No Sets in progress right now.</p>
         <p class="placeholder-note" id="inProgressSetsErrorNote" style="display:none;"></p>
+      </section>
+
+      <!-- ============ FINISH SET (set build, Stage 2) ============
+           Writes a ready Set to the All sheet: the Set's row, then each
+           coin's, then the files and Photos / Receipts rows
+           (finishSetDraft). The step line says what is being written. -->
+      <section class="view" id="view-setfinish">
+        <h2 class="display" style="margin-top:0;">Finish set</h2>
+        <p style="margin-top:0; font-size:13px; color:var(--text-muted);">
+          Writes the Set's row and each coin's row to the All sheet, links each coin to the Set,
+          then moves the files out of Staging and writes their Photos and Receipts rows.
+        </p>
+        <div id="setFinishBody"></div>
+        <button type="button" class="save-btn" id="setFinishBtn" style="margin-top:12px;">Finish set</button>
+        <div id="setFinishStepLine" class="set-finish-step" role="status" aria-live="polite"></div>
+        <div id="setFinishResult"></div>
       </section>
 
       <!-- ============ MANAGE PHOTOS ============
@@ -8891,7 +8929,12 @@
       mfgProductId: String(colVal(row, "MfgProductID")),
       containerName: String(colVal(row, "ContainerName")),
       coinsCount: (coinsRaw === "" || isNaN(coinsNum)) ? null : coinsNum,
-      history: String(colVal(row, "History"))
+      history: String(colVal(row, "History")),
+      // (Set build Stage 2, read only) Finish set writes the parent's
+      // FaceValue from here (Revision 1 item 9) and lists a blank GSID for
+      // Copilot (Q16).
+      faceValue: (() => { const f = colVal(row, "FaceValue"); const n = Number(f); return f === "" || isNaN(n) ? null : n; })(),
+      gsid: String(colVal(row, "GSID"))
     };
   }
 
@@ -12396,10 +12439,17 @@
   // data. SetID is likewise simply never written here: a newly added coin
   // is not part of a Set until something links it, and blank is the honest
   // representation of that.
-  async function writeNewRowKeyCells(rowNumber, collectionId, coinId) {
+  // (Set build Stage 2, Q1 A / R4) `keys.SetID`: a Set's parent and its coins
+  // carry the real DB_Sets SetID, written HERE only, in the same request as
+  // the CollectionID, on the verified-blank row createAllSheetRow just
+  // claimed. Never on an existing row, never a product code
+  // (realSetIdOf refuses anything not shaped S-XXYY-TT-##).
+  async function writeNewRowKeyCells(rowNumber, collectionId, coinId, keys) {
     // (al) F6: a missing key column is refused, never skipped; 5.B / 5.C.
     const map = await ensureAllHeaderMap({ fresh: true });
-    const need = coinId ? ["CollectionID", "CoinID"] : ["CollectionID"];
+    const setId = keys && keys.SetID ? realSetIdOf(keys.SetID) : "";
+    if (keys && keys.SetID && !setId) throw new Error("Not a SetID: " + keys.SetID + " — nothing written.");
+    const need = (coinId ? ["CollectionID", "CoinID"] : ["CollectionID"]).concat(setId ? ["SetID"] : []);
     const missing = need.filter(n => !map[n]);
     if (missing.length) throw missingColumnError(ALL_SHEET_NAME, missing);
     await assertNoFormulaCells(ALL_SHEET_NAME, rowNumber, map, need);
@@ -12407,6 +12457,7 @@
     if (coinId) {
       edits.push({ address: columnIndexToLetters(map.CoinID) + rowNumber, values: [[coinId]] });
     }
+    if (setId) edits.push({ address: columnIndexToLetters(map.SetID) + rowNumber, values: [[setId]] });
     // (A4, Build 3) Noted BEFORE the write is sent: an answer that is lost
     // can still have landed, and a read can lag the write by minutes.
     allRowKeysSentThisSession.add(String(collectionId).trim());
@@ -12608,14 +12659,14 @@
   // read fresh, the chosen row's CollectionID cell must be genuinely EMPTY
   // (now: the whole row must be), and exactly one row must carry the id
   // afterwards and it must be the row claimed.
-  async function createAllSheetRow(collectionId, coinId) {
+  async function createAllSheetRow(collectionId, coinId, keys) {
     // (bk): one write step (the Excel session and the generation check);
     // inside Promote it joins Promote's.
     return runWorkbookStep("new All row " + collectionId, () => withAllRowCreationLock(async () => {
       // (al) F6 / 5.B: the key columns must exist BEFORE a row is claimed or
       // appended, so a missing one leaves the sheet exactly as it was.
       const keyMap = await ensureAllHeaderMap({ fresh: true });
-      const keyMissing = (coinId ? ["CollectionID", "CoinID"] : ["CollectionID"]).filter(n => !keyMap[n]);
+      const keyMissing = (coinId ? ["CollectionID", "CoinID"] : ["CollectionID"]).concat(keys && keys.SetID ? ["SetID"] : []).filter(n => !keyMap[n]);
       if (keyMissing.length) throw missingColumnError(ALL_SHEET_NAME, keyMissing);
       // Read FIRST, create nothing yet. This ordering is the fix: every
       // check below can now fail without having changed the sheet.
@@ -12668,7 +12719,7 @@
       // (ax) A4: claimed before the write, so even a failed or unconfirmed
       // write never lets this session hand the same row out again.
       noteClaimedRow(ALL_TABLE_NAME, targetRow);
-      await writeNewRowKeyCells(targetRow, collectionId, coinId);
+      await writeNewRowKeyCells(targetRow, collectionId, coinId, keys);
 
       // Verify in two halves, deliberately.
       //
@@ -12782,6 +12833,16 @@
   //
   // Returns the trimmed cell content, or null when the column is genuinely
   // absent from this workbook.
+  // One cell of an All row by column name, trimmed text ("" when blank or
+  // the column is absent). Read only.
+  async function readAllSheetCell(rowNumber, column) {
+    const map = await ensureAllHeaderMap();
+    if (!map[column]) return "";
+    const a1 = columnIndexToLetters(map[column]) + rowNumber;
+    const rows = await graph().readWorkbookRange(writePaths().workbook, ALL_SHEET_NAME, a1 + ":" + a1);
+    const cell = (rows[0] || [])[0];
+    return String(cell == null ? "" : cell).trim();
+  }
   async function readOriginSetIdCell(rowNumber) {
     const map = await ensureAllHeaderMap();
     if (!map.OriginSetID) return null;
@@ -14399,7 +14460,10 @@
       lineage: step1.checklistLineage || "",
       dbSetsMatch: step1.dbSetsMatch || null,
       expectedChildCount: trackIndividually ? (Number(step1.expectedChildCount) || 0) : 0,
-      subGroups: trackIndividually && Array.isArray(step1.subGroups) ? step1.subGroups : [], // [{id, name, expectedCount}]
+      // (Set build Stage 2, S2-7 / D4) Subsets are kept tracked or not: each
+      // carries its own Front / Back pair; expectedCount 0 when not tracked.
+      subGroups: Array.isArray(step1.subGroups)
+        ? step1.subGroups.map(sg => trackIndividually ? sg : Object.assign({}, sg, { expectedCount: 0 })) : [], // [{id, name, expectedCount}]
       // (Set build Stage 1) The Set's coins from DB_SetComposition as read at
       // the start (setCompositionCoins); a coin form starts from the next one.
       composition: trackIndividually && Array.isArray(step1.composition) ? step1.composition : [],
@@ -15197,17 +15261,11 @@
     const out = { photos: [], receipt: null, failed: [] };
     const id = draft.collectionID;
     const entries = (draft.photos || []).filter(e => typeof e !== "string");
-    const byName = {};
-    entries.forEach(e => { byName[e.filename] = e; });
     // The retained raw rides along on its cropped sibling's row as
     // OriginalFilename — never its own row, which a naive "show all
     // photos" read would render as a duplicate gallery item.
     // (B3, Build 5) Every row in one batch (one Photos read, one lock).
-    const items = entries.filter(e => e.caption !== "original").map(e => {
-      const raw = rawNameForCropped(e.filename);
-      return { type: e.type, caption: e.caption || "", subGroupId: e.subGroupId,
-        filename: e.filename, originalFilename: (raw && byName[raw]) ? raw : "" };
-    });
+    const items = coinPhotoRowItems(entries);
     await recordPhotoRowsInto(out, id, items);
     if (draft.receiptPhoto) {
       try {
@@ -15257,8 +15315,12 @@
   function coinPromotionUnfinished(d) {
     return !!d && (d.allRowWritten === true || d.status === COIN_DRAFT_STATUS.PROMOTED) && !d.filesMovedOnPromotion;
   }
+  // (Set build Stage 2) The coin rule: every row is on All (allRowWritten,
+  // set by Finish set; or status Promoted for a Set finished outside the
+  // app) and the files are not finished. A Set whose rows are half written
+  // (Finish stopped) has neither and is never touched at launch.
   function setPromotionUnfinished(d) {
-    return !!d && d.status === SET_STATUS.PROMOTED && !d.filesMovedOnPromotion;
+    return !!d && (d.allRowWritten === true || d.status === SET_STATUS.PROMOTED) && !d.filesMovedOnPromotion;
   }
 
   // How long Promote waits before looking again for a row it did not see
@@ -15291,8 +15353,13 @@
   // Force Add, which writes CoinID blank on purpose, and Mark as promoted, which
   // never touches CoinID) skips both.
   async function allRowHoldsCoinDraft(rowNumber, draft, force) {
+    return allRowHoldsValues(rowNumber, coinDraftToAllValues(draft), force ? "" : String(draft.coinId || "").trim());
+  }
+  // (Set build Stage 2) The same compare for any values map (Promote's draft
+  // values, a Set's parent or coin values at Finish). `draftCoinId` "" =
+  // CoinID is not compared (Force Add, Mark as promoted, a coin with none).
+  async function allRowHoldsValues(rowNumber, values, draftCoinId) {
     const fresh = await readAllRowWritableValues(rowNumber);
-    const values = coinDraftToAllValues(draft);
     const show = (name, v) => {
       if (v === null || v === undefined || String(v).trim() === "") return "(blank)";
       if (typeof v === "number" && isWorkbookDateTimeColumn(ALL_SHEET_NAME, name)) return excelSerialToISODateTime(v);
@@ -15307,7 +15374,7 @@
       else conflicts.push({ field: k, sheet: show(k, fresh[k]), draft: show(k, values[k]) });
     });
     const sheetCoinId = String(fresh.CoinID == null ? "" : fresh.CoinID).trim();
-    const draftCoinId = force ? "" : String(draft.coinId || "").trim();
+    draftCoinId = String(draftCoinId || "").trim();
     return {
       fresh, fills, conflicts, sheetCoinId,
       coinIdClash: !!(sheetCoinId && draftCoinId && sheetCoinId !== draftCoinId),
@@ -15399,6 +15466,26 @@
       return { ok: false, reason: "error", message: String(e && e.message || e) };
     }
 
+    // (Set build Stage 2) The look / relook / claim / compare / save core is
+    // shared with Finish set (promoteValuesToAllSheetInStep); Promote's
+    // behaviour is unchanged (its suites and fi_ KNOWN lists are the check).
+    return promoteValuesToAllSheetInStep(collectionId, {
+      values: coinDraftToAllValues(draft),
+      coinId: force ? "" : (draft.coinId || ""),
+      extra: { draft },
+      differsHint: "Fix the row or the draft, or use Mark as promoted."
+    });
+  }
+
+  // THE CORE of a new All row from a values map (Promote, Finish set):
+  // `core` = { values (the row's values, keys apart), coinId ("" = none),
+  // keys ({ SetID } for a brand-new row only), extra (merged into an ok
+  // result), differsHint (the refusal's last sentence) }. Runs inside the
+  // caller's write step. Never overwrites an existing row: compared first,
+  // blank cells filled, a different value refuses (F3 / F7).
+  async function promoteValuesToAllSheetInStep(collectionId, core) {
+    const values = core.values, coinId = core.coinId || "", keys = core.keys || null;
+    const extra = core.extra || {}, differsHint = core.differsHint || "Nothing on the sheet was changed.";
     // Already on the sheet? Then this draft was force-added earlier (or an earlier
     // Promote got as far as the row): reuse the existing row rather than creating
     // a duplicate, and NEVER overwrite it.
@@ -15423,7 +15510,7 @@
           existing = true;
         } else {
           try {
-            rowNumber = await createAllSheetRow(collectionId, force ? "" : (draft.coinId || ""));
+            rowNumber = await createAllSheetRow(collectionId, coinId, keys);
           } catch (e) {
             if (e && e.code === "ALL_ROW_EXISTS" && Array.isArray(e.rows) && e.rows.length === 1) {
               rowNumber = e.rows[0]; // exactly one row: it is this coin's
@@ -15456,7 +15543,7 @@
       //     writeCoinIdCell with LastModified stamped in the same request;
       //   - identical: nothing is written. Then Promote finishes normally.
       let held;
-      try { held = await allRowHoldsCoinDraft(rowNumber, draft, force); }
+      try { held = await allRowHoldsValues(rowNumber, values, coinId); }
       catch (e) { return { ok: false, reason: "error", message: String(e && e.message || e) }; }
       if (held.coinIdClash) {
         return { ok: false, reason: "error", message: collectionId + " is already on the All sheet at row " + rowNumber +
@@ -15466,7 +15553,7 @@
         return { ok: false, reason: "row-differs", rowNumber, differs: held.conflicts,
           message: collectionId + " is already on the All sheet (row " + rowNumber + ") but differs from the draft — nothing was written. " +
             held.conflicts.map(d => d.field + ": on the sheet " + d.sheet + ", in the draft " + d.draft).join("; ") +
-            ". Fix the row or the draft, or use Mark as promoted." };
+            ". " + differsHint };
       }
       const written = [];
       if (held.fills.length) {
@@ -15474,22 +15561,36 @@
         if (!res.ok) return res;
         held.fills.forEach(f => written.push(f.field));
       }
+      // (Set build Stage 2, Q1 A) Finish: a SetID on an existing row is never
+      // written; a different one refuses; a blank one is reported (listed for
+      // Copilot), not filled. Checked before anything is written.
+      let setIdBlankOnRow = false;
+      if (keys && keys.SetID) {
+        let sheetSetId;
+        try { sheetSetId = await readAllSheetCell(rowNumber, "SetID"); }
+        catch (e) { if (e && e.code === "SESSION_CHANGED") throw e; return { ok: false, reason: "error", message: String(e && e.message || e) }; }
+        if (sheetSetId && sheetSetId !== keys.SetID) {
+          return { ok: false, reason: "row-differs", rowNumber, differs: [{ field: "SetID", sheet: sheetSetId, draft: keys.SetID }],
+            message: collectionId + " is already on the All sheet (row " + rowNumber + ") with SetID " + sheetSetId + ", not " + keys.SetID + " — nothing was written. " + differsHint };
+        }
+        setIdBlankOnRow = !sheetSetId;
+      }
       if (held.coinIdBlank) {
-        try { await writeCoinIdCell(rowNumber, draft.coinId, { stampLastModified: true }); }
+        try { await writeCoinIdCell(rowNumber, coinId, { stampLastModified: true }); }
         catch (e) { if (e && e.code === "SESSION_CHANGED") throw e; return { ok: false, reason: "error", message: String(e && e.message || e) }; }
         written.push("CoinID");
       }
-      return { ok: true, rowNumber, written, coinId: force ? "" : (draft.coinId || ""), draft, adopted: true,
-        filled: held.fills.map(f => f.field), linkedOnly: written.length === 1 && written[0] === "CoinID" };
+      return Object.assign({ ok: true, rowNumber, written, coinId, adopted: true,
+        filled: held.fills.map(f => f.field), linkedOnly: written.length === 1 && written[0] === "CoinID", setIdBlankOnRow }, extra);
     }
 
     // snapshot === null: a fresh blank row has nothing to conflict with, so
     // detectRowConflicts() short-circuits and every populated field counts
     // as changed. See this section's own header comment.
-    const result = await saveCoinRowToWorkbook(collectionId, coinDraftToAllValues(draft), null, { gate: addCoinWriteEnabled });
+    const result = await saveCoinRowToWorkbook(collectionId, values, null, { gate: addCoinWriteEnabled });
     if (!result.ok) return result;
 
-    return { ok: true, rowNumber: result.rowNumber || rowNumber, written: result.written, coinId: force ? "" : (draft.coinId || ""), draft };
+    return Object.assign({ ok: true, rowNumber: result.rowNumber || rowNumber, written: result.written, coinId }, extra);
   }
 
   // One write per CollectionID at a time.
@@ -15831,43 +15932,123 @@
   // copy-then-verify-then-delete-original per move (Q4) — a failed op
   // always leaves the source intact — and idempotent, so a partial run
   // resumes cleanly on the next launch.
+  // (Set build Stage 2, S2-3 / Q10) A Set finished by the app (Finish set:
+  // draft.finishedByApp) moves its OLD-shape Set photos under the new names:
+  // set.jpg -> {id}_ogp_front.jpg; {id}_ogp_obverse / _ogp_reverse ->
+  // _ogp_front / _ogp_back; the Whole set {id}_obverse / _reverse ->
+  // {id}_set_front / _set_back; {id}_sg1_obverse -> {id}_sg1_front. New names
+  // pass through unchanged. A Set promoted outside the app keeps the names it
+  // always had (its retry must find what it started moving).
+  function setPromotionDestName(draft, ph) {
+    const id = draft.collectionID, name = String((ph && ph.filename) || "");
+    if (!draft.finishedByApp || name.indexOf(id + "_") !== 0) return name;
+    const rest = name.slice(id.length);
+    let m = /^_ogp_(obverse|reverse)((?:_\d+)?\.[^.]+)$/.exec(rest);
+    if (m) return id + "_ogp_" + (m[1] === "obverse" ? "front" : "back") + m[2];
+    if (ph && (ph.type === "subgroup_obverse" || ph.type === "subgroup_reverse")) {
+      m = /^(_sg\d+)?_(obverse|reverse)((?:_\d+)?\.[^.]+)$/.exec(rest);
+      if (m) return id + (m[1] || "_set") + "_" + (m[2] === "obverse" ? "front" : "back") + m[3];
+    }
+    return name;
+  }
+  function setWholeSetPhotoDest(draft) {
+    return draft.collectionID + (draft.finishedByApp ? "_ogp_front.jpg" : "_set.jpg");
+  }
+  // The receipt's CoinReceipts name: chosen once (receiptFinalName) for a
+  // draft that has a receiptFor; older drafts keep {id}_receipt{ext}.
+  function setReceiptDest(draft) {
+    if (draft.receiptFinalName) return draft.receiptFinalName;
+    return draft.collectionID + "_receipt" + setReceiptExt(draft.receiptPhoto);
+  }
+  // Each coin's photos: the list a Stage 1 coin saves moves under its own
+  // names; an old-shape { obverse, reverse } moves to {childId}_obverse.jpg
+  // as it always did.
+  function setChildPromotionPhotos(ch) {
+    const p = ch && ch.photos;
+    if (Array.isArray(p)) return setChildPhotoList(ch).map(e => ({ type: e.type, src: coinDraftPhotoFilename(e),
+      dest: coinDraftPhotoFilename(e), caption: e.caption || "", subGroupId: e.subGroupId }));
+    const out = [];
+    if (p && p.obverse) out.push({ type: "obverse", src: p.obverse, dest: ch.collectionID + "_obverse.jpg", caption: "" });
+    if (p && p.reverse) out.push({ type: "reverse", src: p.reverse, dest: ch.collectionID + "_reverse.jpg", caption: "" });
+    return out;
+  }
   function plannedPromotionMoves(draft) {
     const p = writePaths(), folder = setDraftFolder(draft.collectionID), moves = [];
-    if (draft.wholeSetPhoto) moves.push({ src: folder + "/" + draft.wholeSetPhoto, dest: p.coinPhotos + "/" + draft.collectionID + "_set.jpg" });
+    if (draft.wholeSetPhoto) moves.push({ src: folder + "/" + draft.wholeSetPhoto, dest: p.coinPhotos + "/" + setWholeSetPhotoDest(draft) });
     // Extension follows draft.receiptPhoto itself (now always ".pdf" per the
     // receipt-auto-PDF-wrap behaviour) rather than a hardcoded ".jpg" —
     // resilient to whatever the Staging filename actually ended up as.
-    if (draft.receiptPhoto) {
-      const ext = draft.receiptPhoto.slice(draft.receiptPhoto.lastIndexOf("."));
-      moves.push({ src: folder + "/" + draft.receiptPhoto, dest: p.coinReceipts + "/" + draft.collectionID + "_receipt" + ext });
-    }
+    if (draft.receiptPhoto) moves.push({ src: folder + "/" + draft.receiptPhoto, dest: p.coinReceipts + "/" + setReceiptDest(draft) });
     // (B-1) The Set's own photos, under the names they have in Staging.
     (draft.photos || []).forEach(ph => {
-      if (ph && ph.filename) moves.push({ src: folder + "/" + ph.filename, dest: p.coinPhotos + "/" + ph.filename });
+      if (ph && ph.filename) moves.push({ src: folder + "/" + ph.filename, dest: p.coinPhotos + "/" + setPromotionDestName(draft, ph) });
     });
     (draft.children || []).forEach(ch => {
-      if (ch.photos && ch.photos.obverse) moves.push({ src: folder + "/" + ch.photos.obverse, dest: p.coinPhotos + "/" + ch.collectionID + "_obverse.jpg" });
-      if (ch.photos && ch.photos.reverse) moves.push({ src: folder + "/" + ch.photos.reverse, dest: p.coinPhotos + "/" + ch.collectionID + "_reverse.jpg" });
+      setChildPromotionPhotos(ch).forEach(e => { if (e.src) moves.push({ src: folder + "/" + e.src, dest: p.coinPhotos + "/" + e.dest }); });
     });
     return moves;
+  }
+
+  // (Set build Stage 2, S2-8 / Q5; Ray's Q4 of 6 Dec) The receipt's
+  // CoinReceipts name, chosen ONCE before the move and kept in set.json
+  // (receiptFinalName): the wished-for name (an order's Seller_date name from
+  // the Seller and Purchase Date as they are now, else {id}_receipt.pdf);
+  // the same bytes already there under it = the same document (a shared
+  // receipt: the move adopts it and its ReceiptID is reused); different
+  // bytes = the next free _02, _03 ... Never over a file.
+  async function chooseSetReceiptFinalName(draft) {
+    if (!draft.receiptPhoto || draft.receiptFinalName || !draft.receiptFor) return;
+    const dir = writePaths().coinReceipts, src = setDraftFolder(draft.collectionID) + "/" + draft.receiptPhoto;
+    const ext = setReceiptExt(draft.receiptPhoto);
+    const wish = setReceiptWishName(draft.collectionID, draft.receiptFor, draft.vendor, draft.purchaseDate, ext);
+    const dot = wish.lastIndexOf("."), stem = wish.slice(0, dot), wext = wish.slice(dot);
+    let srcBytes = null;
+    for (let i = 1; i <= FREE_NAME_MAX_TRIES; i++) {
+      const name = i === 1 ? wish : stem + "_" + String(i).padStart(2, "0") + wext;
+      const meta = await graph().getItemMeta(dir + "/" + name);
+      if (!meta) { draft.receiptFinalName = name; break; }
+      if (srcBytes === null) srcBytes = (await graph().getFileBytes(src)) || "";
+      if (srcBytes && await sameFileBytes(srcBytes, await graph().getFileBytes(dir + "/" + name))) { draft.receiptFinalName = name; break; }
+    }
+    if (!draft.receiptFinalName) throw new Error("No free name for the receipt " + wish + " in CoinReceipts");
+    await writeSetDraft(draft);
   }
 
   // (A3, Build 5) Same rule as a coin: finished only when every move AND
   // every row landed (finishPromotionFiles).
   function movePromotedSetFiles(draft) {
-    return runPromotionFilesOnce(draft.collectionID, () =>
-      finishPromotionFiles(draft, "set", plannedPromotionMoves(draft), recordPromotedSetRecords, writeSetDraft));
+    return runPromotionFilesOnce(draft.collectionID, async () => {
+      try { await chooseSetReceiptFinalName(draft); }
+      catch (e) {
+        const why = "choosing its name in CoinReceipts failed (" + saveFailureReason(e) + "); it is still in Staging";
+        promotionProblems.set(draft.collectionID, { at: Date.now(), kind: "set", unfinished: [{ file: draft.receiptPhoto, why }] });
+        return { collectionID: draft.collectionID, moves: [], allOk: false, records: null, finished: false, unfinished: [{ file: draft.receiptPhoto, why }] };
+      }
+      return finishPromotionFiles(draft, "set", plannedPromotionMoves(draft), recordPromotedSetRecords, writeSetDraft);
+    });
+  }
+
+  // Photos rows for a coin's photo list: the retained raw rides along on its
+  // cropped sibling's row as OriginalFilename, never a row of its own.
+  function coinPhotoRowItems(entries, recordId) {
+    const byName = {};
+    entries.forEach(e => { byName[e.filename] = e; });
+    return entries.filter(e => e.caption !== "original").map(e => {
+      const raw = rawNameForCropped(e.filename);
+      const it = { type: e.type, caption: e.caption || "", subGroupId: e.subGroupId,
+        filename: e.filename, originalFilename: (raw && byName[raw]) ? raw : "" };
+      if (recordId) it.collectionId = recordId;
+      return it;
+    });
   }
 
   // Photos/Receipts rows for a Set draft whose files have just landed.
-  // The whole-set photo is recorded as OGP_Obverse: since the legacy
-  // whole-set slot was retired, that slot IS the OGP front (capturing OGP
-  // front is what feeds addSetPhotoFiles["whole"]), so recording it as
-  // anything else would invent a type the capture UI no longer has.
-  // Each child's own obverse/reverse is recorded against the CHILD's
-  // CollectionID, which is what makes a promoted Set's coins show their own
-  // photos rather than the parent's.
+  // The old Package front (set.jpg) is recorded as OGP_Obverse. Each coin's
+  // own photos are recorded against the COIN's CollectionID. (D6) A subset
+  // photo with a blank caption gets the subset's name as its Label.
+  let setFinishStepHook = null; // (Stage 2) Finish's step line, while a Finish runs
   async function recordPromotedSetRecords(draft) {
+    if (setFinishStepHook) setFinishStepHook("Writing Photos rows…");
     const out = { photos: [], receipt: null, failed: [] };
     const id = draft.collectionID;
     // (B3, Build 5) The rows go in batches (one per record: the Set, then
@@ -15875,19 +16056,24 @@
     const items = [];
     const add = (recordId, type, filename, extra) => items.push(Object.assign(
       { collectionId: recordId, type, caption: "", filename, originalFilename: "" }, extra || {}));
-    if (draft.wholeSetPhoto) add(id, "ogp_obverse", id + "_set.jpg");
+    if (draft.wholeSetPhoto) add(id, "ogp_obverse", setWholeSetPhotoDest(draft));
+    const subsetName = {};
+    (draft.subGroups || []).forEach(sg => { if (sg && sg.id) subsetName[sg.id] = String(sg.name || "").trim(); });
     // (B-1) The Set's own photos from its photo section.
     for (const ph of (draft.photos || [])) {
-      if (ph && ph.filename && galleryTypeDef(ph.type)) add(id, ph.type, ph.filename, { subGroupId: ph.subGroupId || "", caption: ph.caption || "" });
+      if (!ph || !ph.filename || !galleryTypeDef(ph.type)) continue;
+      const sg = ph.subGroupId || "";
+      let caption = ph.caption || "";
+      if (!String(caption).trim() && sg && sg !== DEFAULT_SUBGROUP_ID && subsetName[sg]) caption = subsetName[sg];
+      add(id, ph.type, setPromotionDestName(draft, ph), { subGroupId: sg, caption });
     }
     for (const ch of (draft.children || [])) {
-      if (ch.photos && ch.photos.obverse) add(ch.collectionID, "obverse", ch.collectionID + "_obverse.jpg");
-      if (ch.photos && ch.photos.reverse) add(ch.collectionID, "reverse", ch.collectionID + "_reverse.jpg");
+      const list = setChildPromotionPhotos(ch).map(e => ({ type: e.type, filename: e.dest, caption: e.caption, subGroupId: e.subGroupId }));
+      coinPhotoRowItems(list, ch.collectionID).forEach(it => items.push(it));
     }
     await recordPhotoRowsInto(out, id, items);
     if (draft.receiptPhoto) {
-      const ext = draft.receiptPhoto.slice(draft.receiptPhoto.lastIndexOf("."));
-      const filename = id + "_receipt" + ext;
+      const filename = setReceiptDest(draft);
       try {
         let receiptId = await findExistingReceiptByFilename(filename);
         // No existing id: writeReceiptRow mints one inside the table's lock.
@@ -15919,6 +16105,476 @@
       }
     }
     return out;
+  }
+
+
+  // ==================================================================
+  // SET BUILD, STAGE 2: FINISH SET (plan docs/SET_BUILD_PLAN_2026-11.md
+  // "Revision 4", 4.2). The app finishes a Set itself: the parent's All row,
+  // then each coin's (-A, -B ...), one write step per row, each through the
+  // same look / relook / claim / compare / save core as Promote
+  // (promoteValuesToAllSheetInStep); the parent's SetID (and each coin's,
+  // R4) only in the key write of a NEW row; each coin linked by OriginSetID
+  // through writeOriginSetIdCell (applySetLinkageWrite: blank-only, read
+  // back); set.json records every row and link as it lands (finishProgress);
+  // only when every row and link is in: allRowWritten + Promoted, then the
+  // files and Photos / Receipts rows (movePromotedSetFiles), then one Docket
+  // research entry when something is still open. A stop anywhere leaves what
+  // was written correct and recorded; Finish again picks up from a fresh read.
+  // ==================================================================
+  const setFinishInFlight = new Map(); // parent CollectionID -> in-flight promise
+
+  function setFinishDbSet(draft) {
+    const id = realSetIdOf(draft && draft.setId);
+    if (!id) return null;
+    return (LIVE_DB_SETS || []).find(r => r.setId === id) || null;
+  }
+  function setFinishParentFinishStart(draft) {
+    if (String(draft.finish || "").trim()) return String(draft.finish).trim();
+    const fins = [...new Set((draft.children || []).map(c => String(c.finish || "").trim()).filter(Boolean))];
+    if (!(draft.children || []).length) return "";
+    return fins.length === 1 && (draft.children || []).every(c => String(c.finish || "").trim()) ? fins[0] : "Various";
+  }
+  function setChildStorage(draft, child) {
+    return {
+      storageLocation: child.storageLocation != null ? String(child.storageLocation) : String(draft.storageLocation || ""),
+      container: child.container != null ? String(child.container) : String(draft.container || "")
+    };
+  }
+  // The parent's row (R5 Finish with Various; Q8 Year blank for Various;
+  // FaceValue from DB_Sets, blank with no match).
+  function setParentAllValues(draft) {
+    const v = coinDraftToAllValues({
+      denom: "Multiple", description: draft.setName || "", year: draft.year === "Various" ? "" : (draft.year || ""),
+      category: draft.category || "", finish: draft.finish || "",
+      storageLocation: draft.storageLocation || "", container: draft.container || "", vendor: draft.vendor || "",
+      cost: draft.cost, shippingCost: draft.shippingCost, purchaseDate: draft.purchaseDate || ""
+    });
+    delete v.FaceValue;
+    const db = setFinishDbSet(draft);
+    if (db && typeof db.faceValue === "number") v.FaceValue = db.faceValue;
+    return v;
+  }
+  // A coin's row: its own form's values; never Cost, Shipping, PurchaseDate
+  // or Seller (Q7); storage from the parent unless changed on the Finish
+  // screen (Ray's Q3 of 6 Dec); FaceValue from its own Denomination.
+  function setChildAllValues(draft, child) {
+    const st = setChildStorage(draft, child);
+    const v = coinDraftToAllValues(Object.assign({}, child, {
+      cost: null, shippingCost: null, purchaseDate: "", vendor: "",
+      storageLocation: st.storageLocation, container: st.container, allStatus: ""
+    }));
+    delete v.Cost; delete v.Shipping; delete v.PurchaseDate; delete v.Seller_Link;
+    return v;
+  }
+  // Pure: what Finish will write, what blocks it, what only warns.
+  function setFinishPlan(draft) {
+    const id = draft.collectionID, children = draft.children || [], blocks = [], warns = [];
+    if (draft.status === SET_STATUS.DRAFT) blocks.push("The Set is still a Draft: tap Done on its coins screen first.");
+    const nextId = childCollectionId(id, children.length);
+    if (draft.partialChild && draft.trackIndividually && (!draft.partialChild.collectionID || draft.partialChild.collectionID === nextId)) {
+      blocks.push("Coin " + nextId + " was paused and is not saved: continue it or discard it first.");
+    }
+    if (!String(draft.category || "").trim()) blocks.push("The Set needs a Category (Edit, Step 1).");
+    if (!String(draft.finish || "").trim()) blocks.push("Pick the Set's Finish.");
+    children.forEach((c, i) => {
+      if (c.collectionID !== childCollectionId(id, i)) blocks.push("Coin " + (i + 1) + " is " + c.collectionID + ", expected " + childCollectionId(id, i) + ".");
+      if (c.originSetId && c.originSetId !== id) blocks.push(c.collectionID + " belongs to " + c.originSetId + ", not " + id + ".");
+      const miss = [];
+      if (!String(c.denom || "").trim()) miss.push("Denomination");
+      if (!String(c.finish || "").trim()) miss.push("Finish");
+      if (!String(c.category || "").trim()) miss.push("Category");
+      if (miss.length) blocks.push(c.collectionID + " needs " + miss.join(", ") + " (Edit it).");
+      if (String(c.finish || "").trim() === "Various") blocks.push(c.collectionID + ": \"Various\" is for a Set's own row only; pick the coin's Finish.");
+    });
+    if (!draft.purchaseDate) warns.push("No Purchase Date.");
+    if (!String(draft.vendor || "").trim()) warns.push("No Seller.");
+    if (draft.receiptPhoto && draft.receiptFor === SET_RECEIPT_FOR.ORDER && !receiptSellerDateName(draft.vendor, draft.purchaseDate)) {
+      warns.push("The receipt is for an order, but with no Seller or Purchase Date it is named " + id + "_receipt.pdf.");
+    }
+    const setId = realSetIdOf(draft.setId);
+    if (!setId) warns.push("No SetID (no DB_Sets match): the Set is written without one and listed for Copilot.");
+    return {
+      id, setId, blocks, warns,
+      parent: { id, values: setParentAllValues(draft) },
+      coins: children.map(c => ({ id: c.collectionID, coinId: String(c.coinId || "").trim(), values: setChildAllValues(draft, c), child: c })),
+      moves: plannedPromotionMoves(Object.assign({}, draft, { finishedByApp: true }))
+    };
+  }
+
+  function finishSetDraft(id, opts) {
+    const key = String(id);
+    const running = setFinishInFlight.get(key);
+    if (running) return running.then(r => Object.assign({}, r, { coalesced: true }));
+    const p = withSaveTiming("Finish set " + id, () => finishSetDraftUnlocked(id, opts || {}));
+    setFinishInFlight.set(key, p);
+    return p.finally(() => { setFinishInFlight.delete(key); });
+  }
+  // One row through the shared core, in its own write step.
+  // Promote's own wording says "Promote (or Force Add) … again"; here it is
+  // Finish set that carries on.
+  function finishSetWording(text) {
+    return String(text || "").replace(/Promote \(or Force Add\) \S+ again/g, "Tap Finish set again");
+  }
+  async function finishSetRowInStep(label, rowId, core) {
+    try {
+      const r = await runWorkbookStep(label, () => promoteValuesToAllSheetInStep(rowId, core), { operation: true });
+      if (r && !r.ok && r.message) r.message = finishSetWording(r.message);
+      return r;
+    } catch (e) {
+      return { ok: false, reason: e && e.code === "KEYS_NOT_VISIBLE_YET" ? "not-visible" : "error",
+        message: rowId + ": " + finishSetWording(String(e && e.message || e)) };
+    }
+  }
+  async function finishSetDraftUnlocked(id, opts) {
+    const step = (t) => { if (opts.onStep) { try { opts.onStep(t); } catch (e) { /* screen only */ } } };
+    const out = { ok: false, id, rows: [], links: [], stoppedAt: "", warns: [] };
+    const stop = (reason, message, extra) => {
+      Object.assign(out, { ok: false, reason, message }, extra || {});
+      noteSaveOutcome("refused (" + reason + "): " + message);
+      return out;
+    };
+    if (!addCoinWriteEnabled()) return stop("disabled", "Add Coin's write layer is off.");
+    const allowed = workbookWritesAllowed();
+    if (!allowed.ok) return stop("read-only", (READ_ONLY_SAVE_MESSAGES[allowed.reason] || "Writes are not allowed right now.") );
+    let draft;
+    try { draft = await readSetDraft(id); } catch (e) { return stop("error", "Couldn't read " + id + "'s draft: " + saveFailureReason(e)); }
+    if (!draft || draft.type !== "set") return stop("not-found", "Set draft not found: " + id);
+
+    if (draft.allRowWritten !== true) {
+      // Ray's picks on the Finish screen: the parent's Finish (R5) and each
+      // coin's storage (Q3), saved with the draft before the first row.
+      if (opts.finish != null) draft.finish = String(opts.finish);
+      if (opts.storage) (draft.children || []).forEach(c => {
+        const st = opts.storage[c.collectionID];
+        if (st) { c.storageLocation = String(st.storageLocation || ""); c.container = String(st.container || ""); }
+      });
+      const plan = setFinishPlan(draft);
+      out.warns = plan.warns;
+      if (plan.blocks.length) return stop("gaps", plan.blocks.join(" "), { blocks: plan.blocks });
+      // F6: every column any row writes is on the header (read fresh), before
+      // any row is claimed.
+      try {
+        const map = await ensureAllHeaderMap({ fresh: true });
+        const merged = { Reviewed: "", LastModified: "now", CollectionID: id };
+        [plan.parent].concat(plan.coins).forEach(r => Object.keys(r.values).forEach(k => {
+          if (ALL_WRITABLE_COLUMNS.indexOf(k) !== -1 && ALL_NEVER_WRITE_COLUMNS.indexOf(k) === -1 && !isBlankWriteValue(r.values[k])) merged[k] = r.values[k];
+        }));
+        if (plan.coins.some(c => c.coinId)) merged.CoinID = "x";
+        if (plan.setId) merged.SetID = plan.setId;
+        if (plan.coins.length) merged.OriginSetID = id;
+        const missing = missingWriteColumns(map, merged, ALL_ALWAYS_REQUIRED_COLUMNS);
+        if (missing.length) return stop("missing-column", missingColumnError(ALL_SHEET_NAME, missing).message, { columns: missing });
+      } catch (e) { return stop("error", saveFailureReason(e)); }
+      draft.finishProgress = draft.finishProgress || { rows: {}, linked: {}, flagged: {} };
+      draft.finishProgress.rows = draft.finishProgress.rows || {};
+      draft.finishProgress.linked = draft.finishProgress.linked || {};
+      draft.finishProgress.flagged = draft.finishProgress.flagged || {};
+      try { await writeSetDraft(draft); } catch (e) { return stop("error", "Couldn't save " + id + "'s draft before Finish: " + saveFailureReason(e)); }
+      const keys = plan.setId ? { SetID: plan.setId } : null;
+      const record = async () => { await writeSetDraft(draft); };
+      // 6. The parent, first.
+      step("Writing the Set's row (" + id + ")…");
+      const pr = await finishSetRowInStep("Finish set " + id, id, { values: plan.parent.values, coinId: "", keys,
+        differsHint: "Fix the row or the Set's draft; Finish again then carries on." });
+      if (!pr.ok) return stop(pr.reason || "error", pr.message || "The Set's row was not written.", { stoppedAt: id });
+      out.rows.push({ id, row: pr.rowNumber, adopted: !!pr.adopted, filled: pr.filled || [] });
+      if (pr.setIdBlankOnRow) out.setIdBlankOnRow = pr.rowNumber;
+      draft.finishProgress.rows[id] = pr.rowNumber;
+      try { await record(); } catch (e) { return stop("error", id + "'s row is on All (row " + pr.rowNumber + "), but recording it in set.json failed (" + saveFailureReason(e) + "). Finish again.", { stoppedAt: id }); }
+      // 7. Each coin, -A, -B ..., then its link.
+      for (let i = 0; i < plan.coins.length; i++) {
+        const c = plan.coins[i], n = plan.coins.length;
+        step("Writing coin " + (i + 1) + " of " + n + " (" + c.id + ")…");
+        const cr = await finishSetRowInStep("Finish set " + id + ": " + c.id, c.id, { values: c.values, coinId: c.coinId, keys,
+          differsHint: "Fix the row or the coin in the Set's draft; Finish again then carries on." });
+        if (!cr.ok) return stop(cr.reason || "error", cr.message || c.id + "'s row was not written.", { stoppedAt: c.id });
+        out.rows.push({ id: c.id, row: cr.rowNumber, adopted: !!cr.adopted, filled: cr.filled || [] });
+        draft.finishProgress.rows[c.id] = cr.rowNumber;
+        try { await record(); } catch (e) { return stop("error", c.id + "'s row is on All, but recording it in set.json failed (" + saveFailureReason(e) + "). Finish again.", { stoppedAt: c.id }); }
+        step("Linking coin " + (i + 1) + " of " + n + " (" + c.id + ")…");
+        if (!draft.finishProgress.linked[c.id]) {
+          const lr = await applySetLinkageWrite(c.id, "", id);
+          const already = !lr.ok && lr.reason === "conflict" && originSetCellEquals(lr.current, id);
+          if (!lr.ok && !already) {
+            return stop("link", c.id + " was not linked to " + id + (lr.reason === "conflict" ? ": its OriginSetID is \"" + lr.current + "\"" : ": " + (lr.message || lr.reason)) + ". Finish again.", { stoppedAt: c.id });
+          }
+          draft.finishProgress.linked[c.id] = true;
+          try { await record(); } catch (e) { return stop("error", c.id + " is linked, but recording it in set.json failed (" + saveFailureReason(e) + "). Finish again.", { stoppedAt: c.id }); }
+        }
+        out.links.push(c.id);
+        // Q5: a coin with no CoinID is written blank and flagged for Re-check.
+        if (!c.coinId && !draft.finishProgress.flagged[c.id]) {
+          const ch = c.child;
+          const fr = await appendDocketEntry({ kind: "no-db-coins-match", collectionId: c.id, denom: ch.denom, year: ch.year, mint: ch.mint,
+            variety: ch.variety, finish: ch.finish, designation: ch.designation, gradeSource: ch.gradeSource, desc: ch.description || "" });
+          if (fr.durable || !docketWriteEnabled()) {
+            draft.finishProgress.flagged[c.id] = true;
+            try { await record(); } catch (e) { /* the flag is filed; a second one on Finish again is harmless */ }
+          } else out.warns.push(c.id + " has no CoinID and its Re-check flag could not be saved to the Docket.");
+        }
+      }
+      // 8. Every row and link in: one set.json write.
+      draft.allRowWritten = true;
+      draft.finishedByApp = true;
+      draft.status = SET_STATUS.PROMOTED;
+      draft.promotedDate = localISODateToday();
+      try { await record(); }
+      catch (e) {
+        draft.allRowWritten = false; draft.status = SET_STATUS.COMPLETE;
+        return stop("error", "Every row is on All, but marking " + id + " finished in set.json failed (" + saveFailureReason(e) + "). Finish again: it writes nothing twice.", { stoppedAt: "set.json" });
+      }
+    } else {
+      out.rows = Object.keys((draft.finishProgress && draft.finishProgress.rows) || {}).map(k => ({ id: k, row: draft.finishProgress.rows[k], adopted: true, filled: [] }));
+    }
+    // 9. The files and Photos / Receipts rows.
+    step("Moving files…");
+    setFinishStepHook = step;
+    let moved;
+    try { moved = await movePromotedSetFiles(draft); }
+    catch (e) { moved = { finished: false, unfinished: [{ file: "files", why: saveFailureReason(e) }], moves: [] }; }
+    finally { setFinishStepHook = null; }
+    out.moved = moved;
+    // 10. The Docket research entry (Q16), never twice.
+    if (!draft.researchEntryId) {
+      const lines = setFinishResearchLines(draft, out);
+      if (lines.length) {
+        step("Filing the research note…");
+        const r = await appendDocketEntry({ kind: "set-research", collectionId: id, desc: (draft.setName || id) + ": " + lines.join("; ") });
+        if (r.durable || !docketWriteEnabled()) {
+          draft.researchEntryId = r.entry.entryId;
+          try { await writeSetDraft(draft); } catch (e) { /* filed; its id not kept: Finish again may file it twice */ }
+          out.research = lines;
+        } else out.researchFailed = lines;
+      }
+    }
+    try { await refreshAfterCoinRowWrite(); } catch (e) { /* the rows are written; a reload shows them */ }
+    updateInProgressSetsBadge();
+    out.ok = true;
+    out.finished = !!(moved && moved.finished);
+    noteSaveOutcome("finished " + id + ": " + out.rows.length + " row" + (out.rows.length === 1 ? "" : "s") +
+      (out.finished ? "; every file moved and every row written" : "; photos not finished"));
+    return out;
+  }
+  // (Q16) What is still open for Copilot, worked out from what was written.
+  function setFinishResearchLines(draft, out) {
+    const lines = [];
+    const setId = realSetIdOf(draft.setId);
+    const prow = draft.finishProgress && draft.finishProgress.rows ? draft.finishProgress.rows[draft.collectionID] : "";
+    if (!setId) lines.push("no SetID written (no DB_Sets match): add the DB_Sets row (and its DB_SetComposition rows), then the SetID on All row " + (prow || "?") + " and on each coin's row");
+    else if (out && out.setIdBlankOnRow) lines.push("SetID " + setId + " is blank on All row " + out.setIdBlankOnRow + " (the row was already there): add it");
+    const db = setFinishDbSet(draft);
+    if (setId && db && !String(db.gsid || "").trim()) lines.push("GSID missing on DB_Sets " + setId);
+    if (draft.productCode && !draft.dbSetsMatch) lines.push("product code " + draft.productCode + " is on no DB_Sets row");
+    return lines;
+  }
+
+  // ---- The Finish screen ----
+  let setFinishCtx = null; // { id, draft, loaded: { finish, storage }, running }
+  async function openSetFinishScreen(id) {
+    let draft;
+    try { draft = await readSetDraft(id); } catch (e) { showToast(writeUnavailableMessage(e)); return; }
+    if (!draft) { showToast("Set draft not found: " + id); return; }
+    const storage = {};
+    (draft.children || []).forEach(c => { storage[c.collectionID] = setChildStorage(draft, c); });
+    const ctx = { id, draft, loaded: { finish: setFinishParentFinishStart(draft), storage: JSON.stringify(storage) }, running: false };
+    const show = () => {
+      setFinishCtx = ctx;
+      renderSetFinishScreen();
+      navigateNow("setfinish");
+      setNavBack(() => navigate("needsdbcoins"));
+    };
+    guardLeaveEditScreen(show);
+  }
+  function setFinishFormValues() {
+    const sel = document.getElementById("setFinishParentFinish");
+    const storage = {};
+    document.querySelectorAll("#setFinishCoins .set-finish-coin").forEach(row => {
+      storage[row.dataset.id] = {
+        storageLocation: row.querySelector(".sf-loc").value.trim(),
+        container: row.querySelector(".sf-cont").value.trim()
+      };
+    });
+    return { finish: sel ? sel.value : "", storage };
+  }
+  // Unsaved on the Finish screen (the leave guard): a changed parent Finish
+  // or coin storage, before Finish has run.
+  function setFinishChangedCount() {
+    if (!setFinishCtx || setFinishCtx.running || setFinishCtx.done) return 0;
+    const v = setFinishFormValues();
+    let n = 0;
+    if (v.finish !== setFinishCtx.loaded.finish) n++;
+    if (JSON.stringify(v.storage) !== setFinishCtx.loaded.storage) n++;
+    return n;
+  }
+  function renderSetFinishScreen() {
+    const ctx = setFinishCtx;
+    if (!ctx) return;
+    const d = ctx.draft;
+    const plan = setFinishPlan(Object.assign({}, d, { finish: ctx.loaded.finish }));
+    const body = document.getElementById("setFinishBody");
+    const esc = escapeHtmlText;
+    const finishes = activeLookupFinishes().slice();
+    if (finishes.indexOf("Various") === -1) finishes.push("Various");
+    const pv = plan.parent.values;
+    const photos = (n) => n + " photo" + (n === 1 ? "" : "s");
+    let html = '<div class="case" style="padding:12px;">' +
+      '<div class="album-card-name">' + esc(d.setName || d.collectionID) + '</div>' +
+      '<div class="roll-card-meta">' + esc(d.collectionID) + ' · ' + esc(plan.setId ? "SetID " + plan.setId : "no SetID") + '</div>' +
+      '<div class="roll-card-meta">' + esc(["Multiple", pv.Year || (d.year === "Various" ? "Various" : ""), pv.Category,
+        pv.Cost != null ? formatCurrency(pv.Cost) : "", d.vendor, d.purchaseDate ? formatShortDateText(d.purchaseDate) : "",
+        [d.storageLocation, d.container].filter(Boolean).join(" · ")].filter(Boolean).join(" · ")) + '</div>' +
+      '<label for="setFinishParentFinish">The Set\'s Finish</label>' +
+      '<select id="setFinishParentFinish"><option value="">— pick —</option>' +
+        finishes.map(f => '<option value="' + esc(f) + '"' + (f === ctx.loaded.finish ? " selected" : "") + '>' + esc(f) + '</option>').join("") +
+      '</select></div>';
+    html += '<div id="setFinishCoins">';
+    plan.coins.forEach((c, i) => {
+      const ch = c.child, st = setChildStorage(d, ch);
+      const n = setChildPhotoList(ch).filter(p => typeof p === "string" || p.caption !== "original").length;
+      html += '<div class="case set-finish-coin" data-id="' + esc(c.id) + '" style="padding:10px; margin-top:8px;">' +
+        '<div class="album-card-name">' + esc(c.id) + '</div>' +
+        '<div class="roll-card-meta">' + esc(setChildIdentityText(ch)) + '</div>' +
+        '<div class="roll-card-meta">' + esc((c.coinId ? "CoinID " + c.coinId : "no CoinID: Re-check later") + " · " + photos(n)) + '</div>' +
+        '<label>Storage Location</label><input type="text" class="sf-loc" value="' + esc(st.storageLocation) + '">' +
+        '<label>Container</label><input type="text" class="sf-cont" value="' + esc(st.container) + '">' +
+        '</div>';
+    });
+    html += '</div>';
+    html += '<p class="roll-card-meta" id="setFinishFilesLine" style="margin-top:10px;">' +
+      esc(plan.moves.length + " file" + (plan.moves.length === 1 ? "" : "s") + " to move; " + (1 + plan.coins.length) + " row" + (plan.coins.length ? "s" : "") + " to write on All") + '</p>';
+    html += '<div id="setFinishGaps"></div>';
+    body.innerHTML = html;
+    body.querySelectorAll("select, input").forEach(el => el.addEventListener("input", renderSetFinishGaps));
+    body.querySelectorAll("select").forEach(el => el.addEventListener("change", renderSetFinishGaps));
+    document.getElementById("setFinishResult").innerHTML = "";
+    document.getElementById("setFinishStepLine").textContent = "";
+    renderSetFinishGaps();
+  }
+  function renderSetFinishGaps() {
+    const ctx = setFinishCtx;
+    if (!ctx) return;
+    const v = setFinishFormValues();
+    const d = Object.assign({}, ctx.draft, { finish: v.finish });
+    const plan = setFinishPlan(d);
+    const esc = escapeHtmlText;
+    const el = document.getElementById("setFinishGaps");
+    el.innerHTML = plan.blocks.map(b => '<div class="set-finish-block">⛔ ' + esc(b) + '</div>').join("") +
+      plan.warns.map(w => '<div class="set-finish-warn">⚠️ ' + esc(w) + '</div>').join("");
+    const btn = document.getElementById("setFinishBtn");
+    btn.disabled = !!(plan.blocks.length || ctx.running || ctx.done);
+    btn.style.display = ctx.done ? "none" : "";
+  }
+  async function runSetFinishFromScreen() {
+    const ctx = setFinishCtx;
+    if (!ctx || ctx.running) return;
+    const v = setFinishFormValues();
+    ctx.running = true;
+    const btn = document.getElementById("setFinishBtn");
+    btn.disabled = true;
+    const line = document.getElementById("setFinishStepLine");
+    let res;
+    editSaveInFlight = true; // the screen cannot be left while Finish runs (guardLeaveEditScreen)
+    document.body.classList.add("edit-save-locked");
+    try {
+      res = await finishSetDraft(ctx.id, { finish: v.finish, storage: v.storage, onStep: (t) => { line.textContent = t; } });
+    } finally {
+      editSaveInFlight = false;
+      document.body.classList.remove("edit-save-locked");
+      ctx.running = false;
+    }
+    ctx.done = !!(res && res.ok);
+    line.textContent = res && res.ok ? "Done." : "Stopped.";
+    renderSetFinishResult(res);
+    if (!ctx.done) {
+      try { const fresh = await readSetDraft(ctx.id); if (fresh) ctx.draft = fresh; } catch (e) { /* keep what is shown */ }
+      ctx.loaded.finish = v.finish; ctx.loaded.storage = JSON.stringify(v.storage);
+    }
+    renderSetFinishGaps();
+  }
+  function renderSetFinishResult(res) {
+    const el = document.getElementById("setFinishResult");
+    const esc = escapeHtmlText;
+    if (!res) { el.innerHTML = ""; return; }
+    const li = (t) => '<li>' + esc(t) + '</li>';
+    let html = '<div class="case set-finish-result" style="padding:12px; margin-top:10px;">';
+    html += '<div class="album-card-name">' + esc(res.ok ? (res.finished ? res.id + " is finished." : res.id + " is on All; its photos are not finished.") : "Finish stopped: nothing after this point was written.") + '</div><ul>';
+    (res.rows || []).forEach(r => { html += li(r.id + ": All row " + r.row + (r.adopted ? (r.filled && r.filled.length ? " (already there; filled " + r.filled.join(", ") + ")" : " (already there)") : "")); });
+    (res.links || []).forEach(c => { html += li(c + " linked to " + res.id); });
+    if (res.moved && res.moved.moves) res.moved.moves.forEach(m => { html += li((m.ok ? "Moved " : "Not moved: ") + String(m.dest || m.src || "").split("/").pop() + (m.ok ? "" : " — " + (m.reason || ""))); });
+    if (res.moved && res.moved.records) {
+      (res.moved.records.photos || []).forEach(p => { html += li("Photos row " + ((p && p.photoId) || "") + (p && p.row ? " (sheet row " + p.row + ")" : "")); });
+      if (res.moved.records.receipt) html += li("Receipts row for " + res.id);
+    }
+    if (res.moved && res.moved.unfinished) res.moved.unfinished.forEach(u => { html += li("Not finished: " + u.file + " — " + u.why + " (the app tries again at each launch; the Docket lists it)"); });
+    if (res.research) html += li("Docket research note for Copilot: " + res.research.join("; "));
+    if (res.researchFailed) html += li("The research note could not be saved to the Docket (" + res.researchFailed.join("; ") + "): Finish again files it.");
+    (res.warns || []).forEach(w => { html += li("Warning: " + w); });
+    if (!res.ok) html += li(res.message || res.reason || "Stopped.") + li("Tap Finish set again: it picks up where this stopped and writes nothing twice.");
+    html += '</ul></div>';
+    el.innerHTML = html;
+  }
+
+  function setFinishRowCount(d) {
+    return d && d.finishProgress && d.finishProgress.rows ? Object.keys(d.finishProgress.rows).length : 0;
+  }
+  // Edit on a ready Set: its coins screen when it tracks coins, else Step 1's
+  // resume (the Set's own fields and photos).
+  async function editReadySetDraft(id) {
+    let draft;
+    try { draft = await readSetDraft(id); } catch (e) { showToast(writeUnavailableMessage(e)); return; }
+    if (!draft) { showToast("Set draft not found: " + id); return; }
+    if (draft.trackIndividually) {
+      currentSetDraft = draft;
+      renderChildStep();
+      setNavBack(() => navigate("needsdbcoins"));
+    } else resumeSetDraftAtStep1(draft);
+  }
+
+  // ---- Reject a Set draft (Q15; A4's rule) ----
+  const setRejectInFlight = new Map();
+  async function setRejectRefusal(draft) {
+    const id = draft.collectionID;
+    const ids = [id].concat((draft.children || []).map(c => c.collectionID));
+    const rows = draft.finishProgress && draft.finishProgress.rows ? Object.keys(draft.finishProgress.rows) : [];
+    if (rows.length || draft.allRowWritten) return id + " has rows on All from Finish set (" + (rows.join(", ") || "all") + "): nothing was deleted. Finish it instead.";
+    for (const x of ids) {
+      const why = await rejectOnAllRefusal(x);
+      if (why) return why;
+    }
+    return "";
+  }
+  function rejectStagedSet(id) {
+    showWriteGuard({
+      title: "Reject " + escapeHtmlText(id) + "?",
+      bodyHtml: "<p>Delete the Set draft <strong>" + escapeHtmlText(id) + "</strong> and every file in its Staging folder?</p>" +
+        "<p style=\"opacity:0.8;\">Refused when the Set or any of its coins is on All.</p>",
+      buttons: [{ label: "Cancel", primary: true }, { label: "Reject", onClick: () => rejectStagedSetNow(id) }]
+    });
+  }
+  function rejectStagedSetNow(id) {
+    const key = String(id);
+    if (setRejectInFlight.has(key)) return setRejectInFlight.get(key);
+    const p = withSaveTiming("Reject Set " + id, async () => {
+      try {
+        const draft = await readSetDraft(id);
+        if (!draft) { showToast("Set draft not found: " + id); return { ok: false, reason: "not-found" }; }
+        const why = await setRejectRefusal(draft);
+        if (why) { noteSaveOutcome("refused: " + why); showToast(why); return { ok: false, reason: "on-all", message: why }; }
+        await graph().deleteItem(setDraftFolder(id));
+        noteSaveOutcome("rejected " + id + ": its Staging folder was deleted");
+        showToast("Rejected " + id + ": its draft and files were deleted from Staging.");
+        updateInProgressSetsBadge();
+        renderNeedsAttentionHub();
+        return { ok: true };
+      } catch (e) {
+        noteSaveOutcome("failed (" + saveFailureReason(e) + ")");
+        showToast(writeUnavailableMessage(e));
+        return { ok: false, reason: "error" };
+      }
+    });
+    setRejectInFlight.set(key, p);
+    return p.finally(() => setRejectInFlight.delete(key));
   }
 
   // ==================================================================
@@ -16275,8 +16931,8 @@
     { key: "slab_reverse",     label: "Holder — back",    icon: "🔲", suffix: "_slab_reverse",  flipSource: false, retainRaw: false, aspect: "free",   repeatable: false, tier: "coin", scope: "coin" },
     { key: "reference",        label: "Reference photo",  icon: "🔗", suffix: "_reference",     flipSource: false, retainRaw: false, aspect: "free",   repeatable: true,  tier: "coin", scope: "coin" },
     // --- Set tier ---
-    { key: "ogp_obverse",      label: "Package (OGP) — front", icon: "📦", suffix: "_ogp_obverse", flipSource: false, retainRaw: false, aspect: "free", repeatable: false, tier: "set", scope: "both" },
-    { key: "ogp_reverse",      label: "Package (OGP) — back",  icon: "📦", suffix: "_ogp_reverse", flipSource: false, retainRaw: false, aspect: "free", repeatable: false, tier: "set", scope: "both" },
+    { key: "ogp_obverse",      label: "Package (OGP) — front", icon: "📦", suffix: "_ogp_front", legacySuffix: "_ogp_obverse", flipSource: false, retainRaw: false, aspect: "free", repeatable: false, tier: "set", scope: "both" },
+    { key: "ogp_reverse",      label: "Package (OGP) — back",  icon: "📦", suffix: "_ogp_back", legacySuffix: "_ogp_reverse", flipSource: false, retainRaw: false, aspect: "free", repeatable: false, tier: "set", scope: "both" },
     { key: "coa",              label: "COA / certificate", icon: "📜", suffix: "_coa",          flipSource: false, retainRaw: false, aspect: "free",   repeatable: true,  tier: "set", scope: "both" },
     // Open-ended Package / OGP (Oct 2026, backlog n): any number of photos,
     // each labelled ("Closed", "Open"…), PhotoType "OGP", {ID}_ogp_NN.jpg.
@@ -16286,8 +16942,8 @@
     // out of Add Set's type picker.
     { key: "ogp",              label: "Package",           icon: "📦", suffix: "_ogp",          flipSource: false, retainRaw: false, aspect: "free",   repeatable: true,  tier: "set", scope: "both", managedOnly: true },
     // --- Sub-group tier (see SUB-GROUP PHOTOS below) ---
-    { key: "subgroup_obverse", label: "Sub-group — front", icon: "🖼️", suffix: "_obverse",      flipSource: false, retainRaw: false, aspect: "free",   repeatable: false, tier: "subgroup", scope: "set" },
-    { key: "subgroup_reverse", label: "Sub-group — back",  icon: "🖼️", suffix: "_reverse",      flipSource: false, retainRaw: false, aspect: "free",   repeatable: false, tier: "subgroup", scope: "set" },
+    { key: "subgroup_obverse", label: "Subset — front", icon: "🖼️", suffix: "_front",      flipSource: false, retainRaw: false, aspect: "free",   repeatable: false, tier: "subgroup", scope: "set" },
+    { key: "subgroup_reverse", label: "Subset — back",  icon: "🖼️", suffix: "_back",      flipSource: false, retainRaw: false, aspect: "free",   repeatable: false, tier: "subgroup", scope: "set" },
     // --- Any tier ---
     { key: "other",            label: "Other photo",      icon: "🖼️", suffix: "_other",         flipSource: false, retainRaw: false, aspect: "free",   repeatable: true,  tier: "set", scope: "both" }
   ];
@@ -16373,7 +17029,10 @@
       };
     }
     if (def.tier === "subgroup") {
-      const ns = (!subGroupId || subGroupId === DEFAULT_SUBGROUP_ID) ? "" : "_" + subGroupId;
+      // (Set build Stage 2, D3 / S-Q2) The Whole set pair is {id}_set_front /
+      // _set_back, a subset's {id}_sg1_front / _sg1_back: never a coin-like
+      // {id}_obverse.jpg. New files only; existing files keep their names.
+      const ns = (!subGroupId || subGroupId === DEFAULT_SUBGROUP_ID) ? "_set" : "_" + subGroupId;
       return { cropped: collectionId + ns + def.suffix + GALLERY_FILE_EXT };
     }
     const n = (def.repeatable && indexAmongType != null)
@@ -16436,6 +17095,39 @@
   // so a list seeded before the session turned live (the signed-out moment)
   // is cleaned in place — the same array, since callers hold references.
   const galleryStore = {};
+  // (Set build Stage 2, S2-6) A Set photo's label follows its SubGroupID,
+  // not only its type: a blank SubGroupID is the Whole set ("Whole set —
+  // front"), sg1, sg2 ... are the Set's subsets, named from the draft's
+  // subGroups (noteSetSubsetNames) or, on a Set already on All, from the
+  // Photos row's Label (which carries the subset's name since promotion, D6).
+  const setSubsetNames = {}; // record id -> { sg1: "Philadelphia", ... }
+  function noteSetSubsetNames(recordId, subGroups) {
+    if (!recordId || !Array.isArray(subGroups)) return;
+    const m = setSubsetNames[recordId] = setSubsetNames[recordId] || {};
+    subGroups.forEach(sg => { if (sg && sg.id && String(sg.name || "").trim()) m[sg.id] = String(sg.name).trim(); });
+  }
+  function galleryRecordIdOf(entry) {
+    for (const k of Object.keys(galleryStore)) if (galleryStore[k].indexOf(entry) !== -1) return k;
+    return "";
+  }
+  function galleryEntryTypeLabel(entry, recordId) {
+    const def = entry ? galleryTypeDef(entry.type) : null;
+    if (!def) return entry ? String(entry.type || "Photo") : "Photo";
+    if (def.tier !== "subgroup") return def.label;
+    const side = entry.type === "subgroup_reverse" ? "back" : "front";
+    const sg = entry.subGroupId || DEFAULT_SUBGROUP_ID;
+    if (sg === DEFAULT_SUBGROUP_ID) return "Whole set — " + side;
+    const rec = recordId || galleryRecordIdOf(entry);
+    const name = (rec && setSubsetNames[rec] && setSubsetNames[rec][sg]) || String(entry.caption || "").trim();
+    return (name || "Subset") + " — " + side;
+  }
+  // The label with the photo's caption after it, never the subset's name twice.
+  function galleryEntryLabelWithCaption(entry, recordId) {
+    const base = galleryEntryTypeLabel(entry, recordId);
+    const cap = String((entry && entry.caption) || "").trim();
+    if (!cap || base.indexOf(cap + " — ") === 0) return base;
+    return base + " — " + cap;
+  }
   function galleryFor(collectionId) {
     if (!galleryStore[collectionId]) {
       const seed = demoDataAllowed() ? FAKE_GALLERIES[collectionId] : null;
@@ -16509,20 +17201,25 @@
   // "a real file would be here", which has nothing displayable, so those
   // correctly fall through to the placeholder.
   function setFlipPhotoUrl(coin, side) {
+    const e = setFlipPhotoEntry(coin, side);
+    return e ? e.url : null;
+  }
+  // The entry behind it (S2-5: the Set's Details photo opens it in the viewer).
+  function setFlipPhotoEntry(coin, side) {
     if (!isSetRow(coin)) return null;
     const reverse = side === "reverse";
     const list = galleryFor(coin.id);
     const whole = list.find(e =>
       e.type === (reverse ? "subgroup_reverse" : "subgroup_obverse") &&
       (e.subGroupId || DEFAULT_SUBGROUP_ID) === DEFAULT_SUBGROUP_ID && e.url);
-    if (whole) return whole.url;
+    if (whole) return whole;
     // Front: the first Package photo in screen order (an old OGP_Obverse
     // row sorts first, so an existing Set shows what it always did). A
     // Set's page shows the front only; the back keeps the old pairing.
     const ogp = reverse
       ? list.find(e => e.type === "ogp_reverse" && e.url)
       : packageEntriesInOrder(list).find(e => e.url);
-    return ogp ? ogp.url : null;
+    return ogp || null;
   }
 
   // Paints a Set's own static photo — the real captured whole-set/OGP shot
@@ -16533,15 +17230,21 @@
   // OGP priority (obverse side only — there is no flipping here).
   function renderSetStaticPhoto(el, coin) {
     if (!el) return;
-    const url = setFlipPhotoUrl(coin, "obverse");
+    const entry = setFlipPhotoEntry(coin, "obverse");
+    const url = entry ? entry.url : null;
     if (url) {
       el.style.backgroundImage = `url("${url}")`;
       el.textContent = "";
       el.title = "Photo of this set";
+      el.classList.add("has-photo");
+      // (S2-5) The whole photo shows (contain); a tap opens it in the viewer.
+      el.onclick = () => openCoinPhotoInViewer(coin, entry);
     } else {
       el.style.backgroundImage = "";
       el.textContent = "📦";
       el.title = "";
+      el.classList.remove("has-photo");
+      el.onclick = null;
     }
   }
 
@@ -17464,7 +18167,7 @@
   // Docket-only screens go back to the Docket hub. Everything else → Dashboard.
   const SECTION_BACK_TARGET = {
     addcoin: "acquisitions", addset: "acquisitions", batchreceipt: "acquisitions",
-    staging: "needsdbcoins", inprogresssets: "needsdbcoins", managephotos: "dashboard"
+    staging: "needsdbcoins", inprogresssets: "needsdbcoins", managephotos: "dashboard", setfinish: "needsdbcoins"
   };
 
   // Which drawer a screen "belongs to," for the closing-animation on the way
@@ -17494,6 +18197,7 @@
   });
   document.getElementById("managePhotosBackBtn").addEventListener("click", () => navBackHandler());
   document.getElementById("managePhotosSaveLabelsBtn").addEventListener("click", () => saveManagePhotos());
+  document.getElementById("setFinishBtn").addEventListener("click", () => runSetFinishFromScreen());
   document.getElementById("navHomeBtn").addEventListener("click", () => {
     if (editSaveInFlight) { showToast(EDIT_SAVE_LOCK_TEXT); return; }
     navigate("dashboard"); // asks first when the editing screen has unsaved edits
@@ -21486,8 +22190,8 @@
         thumb.style.cursor = "pointer";
         thumb.type = "button";
         thumb.dataset.photoType = entry.type;
-        thumb.setAttribute("aria-label", "View " + (def ? def.label : entry.type) + " full screen");
-        thumb.innerHTML = `${galleryThumbInner(entry, { row: true })}<div class="gc-type">${def ? def.label : entry.type}</div>`;
+        thumb.setAttribute("aria-label", "View " + galleryEntryTypeLabel(entry) + " full screen");
+        thumb.innerHTML = `${galleryThumbInner(entry, { row: true })}<div class="gc-type">${escapeHtmlText(galleryEntryTypeLabel(entry))}</div>`;
         thumb.addEventListener("click", () => openDetailPhotoAt(entry));
         strip.appendChild(thumb);
         paintStoredThumbWhenReady(entry, thumb);
@@ -26174,6 +26878,21 @@
         onClick: () => navigate("inprogresssets")
       });
     });
+    // (Stage 2, Revision 4 4.3) A Set marked ready waits HERE for Finish set,
+    // with Edit and Reject; one Finish stopped part-way says how far it got
+    // and offers Finish set only (Reject would refuse: rows are on All).
+    completeSets.forEach(d => {
+      const n = setFinishRowCount(d), total = 1 + (d.children || []).length;
+      const coins = (d.children || []).length;
+      stagingRows.push({
+        html: `<div class="wish-desc">${escapeHtmlText(d.setName || d.collectionID)}</div>` +
+              `<div class="wish-notes docket-set-ready">${escapeHtmlText(d.collectionID)} · ` +
+              (n ? `Finish stopped after ${n} of ${total} rows — Finish set carries on` : `Ready to finish · ${coins} coin${coins === 1 ? "" : "s"}`) + `</div>`,
+        onFinishSet: () => openSetFinishScreen(d.collectionID),
+        onEdit: n ? null : () => editReadySetDraft(d.collectionID),
+        onReject: n ? null : () => rejectStagedSet(d.collectionID)
+      });
+    });
 
     // --- Other / Requires Photos. Rolls are never nag-worthy here (Q5b),
     // though they still appear in the standing Missing Photos audit filter
@@ -26255,10 +26974,13 @@
     // Same gap, Set-side — real/persisted dismissal since a draft already
     // has a live write layer (Q2). Checked on Draft + Complete drafts only;
     // a Promoted set is done and out of the app's concern.
+    // (S2-1b) "No Set photos yet": a Set draft with no photo of its own at
+    // all (no gallery photo and no old-shape whole-set photo). An old
+    // "wholeSetPhoto" dismissal still hides it.
     [...draftSets, ...completeSets].forEach(draft => {
-      if (draft.wholeSetPhoto || draft.dismissedGaps.includes("wholeSetPhoto")) return;
+      if (draft.wholeSetPhoto || (draft.photos || []).some(p => p && p.filename) || draft.dismissedGaps.includes("wholeSetPhoto")) return;
       otherRows.push({
-        html: `<div class="wish-desc">${draft.setName || draft.collectionID}</div><div class="wish-notes">Missing whole-set photo — ${draft.collectionID}</div>`,
+        html: `<div class="wish-desc">${escapeHtmlText(draft.setName || draft.collectionID)}</div><div class="wish-notes docket-set-nophotos">No Set photos yet — ${escapeHtmlText(draft.collectionID)}</div>`,
         // Also a photo gap, so also routes to Manage Photos rather than
         // re-entering Step 1 — which matters most for a Complete-pending-
         // research Set, whose only prior route in was Step 1's resume flow
@@ -26353,6 +27075,16 @@
       // edited into something with no DB_Coins match, so its catalog link
       // was cleared rather than left silently pointing at the wrong row —
       // different wording from a brand-new unmatched entry, same queue.
+      // (Stage 2, Q16) A finished Set's open research for Copilot: no
+      // Re-check (nothing in the app can close it), Dismiss when done.
+      if (item.kind === "set-research") {
+        researchRows.push({
+          html: `<div class="wish-desc">${escapeHtmlText(item.collectionId)} · Set</div><div class="wish-notes docket-set-research">${escapeHtmlText(item.desc || "")}</div><div class="wish-date">Flagged ${escapeHtmlText(String(item.dateFlagged || ""))}</div>`,
+          onDismiss: (btn) => promptDocketDismiss(item, btn),
+          kind: "research"
+        });
+        return;
+      }
       const note = item.kind === "coinid-relink"
         ? "Identity edited, no DB_Coins match — CoinID cleared, needs a catalog entry"
         : "No DB_Coins match — needs a catalog entry";
@@ -26366,9 +27098,6 @@
         onDismiss: (btn) => promptDocketDismiss(item, btn),
         kind: "research"
       });
-    });
-    completeSets.forEach(draft => {
-      researchRows.push({ html: `<div class="wish-desc">${draft.setName || draft.collectionID}</div><div class="wish-notes">${draft.collectionID} · Complete — pending research</div>`, kind: "handoff" });
     });
 
     // Fetched/cached once (Task 2) — only bother if there's something to
@@ -26407,8 +27136,9 @@
         const row = document.createElement("div");
         row.className = "case wish-item";
         row.style.cursor = r.onClick ? "pointer" : "default";
-        const actions = (r.onRecheck || r.onDismiss || r.onPromote || r.onForceAdd || r.onEdit || r.onMarkPromoted || r.onRetry)
+        const actions = (r.onRecheck || r.onDismiss || r.onPromote || r.onForceAdd || r.onEdit || r.onMarkPromoted || r.onRetry || r.onFinishSet || r.onReject)
           ? `<div class="docket-row-actions">` +
+              (r.onFinishSet ? `<button type="button" class="staging-btn promote docket-finishset">Finish set</button>` : "") +
               (r.onRetry ? `<button type="button" class="staging-btn promote docket-retry">Try again</button>` : "") +
               (r.onMarkPromoted ? `<button type="button" class="staging-btn promote docket-markpromoted">Mark as promoted</button>` : "") +
               (r.onPromote ? `<button type="button" class="staging-btn promote docket-promote">Promote</button>` : "") +
@@ -26416,6 +27146,7 @@
               (r.onForceAdd ? `<button type="button" class="staging-btn docket-forceadd">Force Add</button>` : "") +
               (r.onEdit ? `<button type="button" class="staging-btn docket-edit">Edit</button>` : "") +
               (r.onDismiss ? `<button type="button" class="staging-btn reject docket-dismiss">Dismiss</button>` : "") +
+              (r.onReject ? `<button type="button" class="staging-btn reject docket-rejectset">Reject</button>` : "") +
             `</div>`
           : "";
         const linkHtml = (opts && opts.workbookLink && webUrl)
@@ -26455,6 +27186,8 @@
             runWithButtonPending(e.currentTarget, pendingLabel, () => handler(e.currentTarget));
           });
         };
+        if (r.onFinishSet) wireAction(".docket-finishset", r.onFinishSet, "Opening…");
+        if (r.onReject) wireAction(".docket-rejectset", r.onReject, "Opening…");
         if (r.onRetry) wireAction(".docket-retry", r.onRetry, "Trying…");
         if (r.onMarkPromoted) wireAction(".docket-markpromoted", r.onMarkPromoted, "Marking…");
         if (r.onPromote) wireAction(".docket-promote", r.onPromote, "Promoting…");
@@ -28429,7 +29162,13 @@
   function ledgerValueTotals(owned) {
     const t = { valued: { n: 0, amount: 0, cost: 0 }, melt: { n: 0, amount: 0, coins: [] },
       face: { n: 0, amount: 0 }, none: { n: 0 } };
+    // (D5, set build Stage 2) An intact Set counts once, by its parent: a
+    // coin whose OriginSetID names a Set row that is itself in `owned` is
+    // left out (a coin of a sold or exited Set counts again).
+    const ownedSetIds = new Set(owned.filter(isSetRow).map(c => c.id));
     owned.forEach(c => {
+      const parent = String(c.originSetId || "").trim();
+      if (parent && ownedSetIds.has(parent)) { t.inSet = (t.inSet || 0) + 1; return; }
       const f = coinValueFigure(c);
       if (f.basis === "valued") { t.valued.n++; t.valued.amount += f.amount; t.valued.cost += (c.cost || 0); }
       else if (f.basis === "melt") { t.melt.n++; t.melt.amount += f.amount; t.melt.coins.push(c); }
@@ -31530,6 +32269,20 @@
   // fix. On failure the entry stays in the gallery with its Blob intact and
   // an uploadError set, the host re-renders with a retry control, and a
   // toast says so.
+  // (S2-1a, set build Stage 2) A Set DRAFT open on Manage Photos: its photos
+  // wait for Save like a saved record's, and Save puts them in Staging/{id}/
+  // and set.json `photos` (saveSetDraftPhotos), never a Photos row.
+  function setDraftPhotoTargetId(targetId) {
+    let ctx = null;
+    try { ctx = managePhotosCtx; } catch (e) { return null; } // not declared yet (startup)
+    if (!ctx || ctx.kind !== "set" || !ctx.draft || ctx.id !== targetId) return null;
+    if (!addCoinWriteEnabled() || photoCommitTargetId(targetId)) return null;
+    return targetId;
+  }
+  // Photos that wait for Save on this record (a saved record, or a Set draft).
+  function photoPendingTargetId(targetId) {
+    return photoCommitTargetId(targetId) || setDraftPhotoTargetId(targetId);
+  }
   function photoCommitTargetId(targetId) {
     // Only a real, already-owned CollectionID commits directly. The Add Coin
     // temp key and any draft-reserved id fall through to their own flow.
@@ -31709,7 +32462,7 @@
     // (Replace does, at the replaced photo's own index), so don't add it
     // again — a repeatable type would otherwise be pushed to the end.
     const commitId = photoCommitTargetId(targetId);
-    if (commitId && !(opts && opts.immediate)) {
+    if (photoPendingTargetId(targetId) && !(opts && opts.immediate)) {
       if (!(opts && opts.alreadyPlaced)) placePendingAdd(targetId, entry);
       entry.pendingSave = true;
       entry.uploadPending = false;
@@ -31863,7 +32616,7 @@
   // created with the label), and one waiting to be removed has none to save,
   // so neither counts here: they are counted as photos instead.
   function unsavedPhotoLabelEntries(targetId) {
-    if (!targetId || targetId === ADDCOIN_GALLERY_ID || !photoCommitTargetId(targetId)) return [];
+    if (!targetId || targetId === ADDCOIN_GALLERY_ID || !photoPendingTargetId(targetId)) return [];
     return (galleryStore[targetId] || []).filter(e => !e.pendingSave && !e.pendingRemove && photoLabelUnsaved(e));
   }
   function unsavedPhotoLabelCount(targetId) { return unsavedPhotoLabelEntries(targetId).length; }
@@ -31978,6 +32731,8 @@
     }
     if (vid === "managephotos") return "managephotos";
     if (vid === "addcoin") return "addcoin";
+    if (vid === "setfinish") return "setfinish";
+    if (vid === "addset") return "addset";
     return null;
   }
   // "1 field, 1 photo label and 2 photos".
@@ -32010,6 +32765,14 @@
         discardUnsavedPhotoEdits(id);
         cancelAllReceiptWraps(); // (cp) a receipt still being prepared goes with the rest
       };
+    } else if (screen === "addset") {
+      id = currentSetDraft ? currentSetDraft.collectionID : "";
+      Object.assign(c, addSetUnsavedCounts());
+      discard = () => discardAddSetStep1();
+    } else if (screen === "setfinish") {
+      id = setFinishCtx ? setFinishCtx.id : "";
+      c.fields = setFinishChangedCount();
+      discard = () => { if (setFinishCtx) setFinishCtx.done = true; };
     } else if (screen === "managephotos") {
       id = managePhotosCtx ? managePhotosCtx.id : "";
       c.labels = unsavedPhotoLabelCount(id);
@@ -32027,7 +32790,7 @@
       discard = () => { resetAddCoinForm(); clearCoinDraftEditContext(); };
     }
     // (cp) A receipt still being prepared is a pick that is not saved yet.
-    if (screen !== "managephotos" && receiptWrapsPending()) c.receipts = Math.max(c.receipts, 1);
+    if (screen !== "managephotos" && screen !== "setfinish" && receiptWrapsPending()) c.receipts = Math.max(c.receipts, 1);
     if (!c.fields && !c.labels && !c.photos && !c.receipts) return null;
     return { screen, id, counts: c, text: unsavedEditsCountText(c), discard };
   }
@@ -32376,6 +33139,7 @@
     if (panel) { panel[1](); return; }
     const view = document.querySelector(".view.active");
     if (view && view.id === "view-dashboard") { startDashboardExit(); return; }
+    if (navBackHandler && navBackHandler.staysOnScreen) { navBackHandler(); return; } // a drill-down's own Back (F-4)
     guardLeaveEditScreen(() => navBackHandler());
   }
 
@@ -32413,6 +33177,131 @@
     return true;
   }
 
+  // (S2-1a) A Set draft's own photos on Manage Photos: set.json `photos`
+  // (and an old draft's `wholeSetPhoto`) as stored entries, thumbnails read
+  // from Staging. Picks made before this lands stay (they carry a blob).
+  async function loadSetDraftPhotosForManage(ctx) {
+    const id = ctx.id;
+    let draft;
+    try { draft = await readSetDraft(id); } catch (e) { showToast(writeUnavailableMessage(e)); return; }
+    if (!draft || managePhotosCtx !== ctx) return;
+    ctx.draft = draft;
+    const list = galleryFor(id);
+    for (let i = list.length - 1; i >= 0; i--) if (list[i].setDraftStored && !list[i].pendingRemove) list.splice(i, 1);
+    const stored = [];
+    const addStored = (type, subGroupId, filename, caption, whole) => {
+      if (list.some(e => e.setDraftStored && e.storedFilename === filename)) return;
+      const entry = { type, subGroupId: subGroupId || "", caption: caption || "", savedLabel: caption || "",
+        filename, storedFilename: filename, stored: true, stagingStored: true, setDraftStored: true,
+        setDraftWhole: !!whole, setDraftSaved: { id, filename }, url: null, rawUrl: null, circleUrl: null, blob: null };
+      list.push(entry);
+      stored.push(entry);
+    };
+    if (draft.wholeSetPhoto) addStored("ogp_obverse", "", draft.wholeSetPhoto, "", true);
+    (draft.photos || []).forEach(p => { if (p && p.filename && galleryTypeDef(p.type)) addStored(p.type, p.subGroupId || "", p.filename, p.caption || ""); });
+    renderManagePhotos();
+    await Promise.all(stored.map(async entry => {
+      try {
+        const got = await fetchStagingFileUrl(setDraftFolder(id) + "/" + entry.storedFilename);
+        if (got && list.indexOf(entry) !== -1) entry.url = got.url;
+      } catch (e) { /* an icon tile; never dropped */ }
+    }));
+    if (managePhotosCtx === ctx) renderManagePhotos();
+  }
+  // (S2-1a) Save on a Set draft's Manage Photos. Order: each new pick
+  // uploaded to Staging/{id}/ (never over a file: uploadSetDraftFile), then
+  // set.json read fresh, the picks added, the ✕'d and replaced photos taken
+  // off, the labels changed, set.json written ONCE; only then are the files
+  // set.json no longer names deleted from Staging (invariant 9's Staging-edit
+  // ✕ after its confirm). A pick that fails to upload stays pending.
+  async function saveSetDraftPhotos(id, setProgress) {
+    const list = galleryFor(id);
+    const adds = list.filter(e => e.pendingSave);
+    const removes = list.filter(e => e.pendingRemove);
+    const relabels = list.filter(e => e.setDraftStored && !e.pendingSave && !e.pendingRemove && photoLabelUnsaved(e));
+    if (!adds.length && !removes.length && !relabels.length) { noteSaveOutcome("nothing to save"); return { ok: true, message: "Nothing to save." }; }
+    const failed = [], uploaded = [];
+    for (let i = 0; i < adds.length; i++) {
+      const e = adds[i];
+      if (setProgress) setProgress("Uploading " + (i + 1) + " of " + adds.length + "…");
+      const def = galleryTypeDef(e.type);
+      try {
+        if (!(e.setDraftSaved && e.setDraftSaved.id === id)) {
+          const sameType = list.filter(x => x !== e && x.type === e.type && (x.subGroupId || "") === (e.subGroupId || "") && !x.pendingRemove).length;
+          const names = galleryFilenameFor(id, e.type, Math.max(0, sameType), e.subGroupId);
+          if (!names || !e.blob) throw new Error("no file to upload");
+          const name = await uploadSetDraftFile(id, e.blob, names.cropped);
+          e.setDraftSaved = { id, filename: name };
+        }
+        e.uploadError = "";
+        uploaded.push(e);
+      } catch (err) {
+        e.uploadError = saveFailureReason(err);
+        failed.push((e.filename || def && def.label || "photo") + " (" + e.uploadError + ")");
+      }
+    }
+    if (setProgress) setProgress("Saving the draft…");
+    let draft;
+    try {
+      draft = await readSetDraft(id);
+      if (!draft) throw new Error("Set draft not found: " + id);
+      if (draft.allRowWritten) throw new Error(id + " is already on the All sheet (Finish set wrote it): change its photos in Edit Set");
+      draft.photos = (draft.photos || []).slice();
+      const gone = new Set();
+      const takeOff = (entry) => {
+        if (!entry || !entry.setDraftStored) return;
+        if (entry.setDraftWhole) { if (draft.wholeSetPhoto === entry.storedFilename) draft.wholeSetPhoto = ""; }
+        else draft.photos = draft.photos.filter(p => p.filename !== entry.storedFilename);
+        gone.add(entry.storedFilename);
+      };
+      removes.forEach(takeOff);
+      uploaded.forEach(e => { if (e.pendingReplaces) takeOff(e.pendingReplaces); });
+      uploaded.forEach(e => {
+        const def = galleryTypeDef(e.type);
+        const name = e.setDraftSaved.filename;
+        if (!draft.photos.some(p => p.filename === name)) {
+          draft.photos.push({ type: e.type, subGroupId: def && def.tier === "subgroup" ? (e.subGroupId || DEFAULT_SUBGROUP_ID) : "",
+            filename: name, caption: e.caption || "" });
+        }
+        gone.delete(name);
+      });
+      relabels.forEach(e => {
+        const p = draft.photos.find(x => x.filename === e.storedFilename);
+        if (p) p.caption = e.caption || "";
+      });
+      await writeSetDraft(draft);
+      if (managePhotosCtx && managePhotosCtx.id === id) managePhotosCtx.draft = draft;
+      // In memory only after set.json took it.
+      uploaded.forEach(e => {
+        Object.assign(e, { pendingSave: false, pendingReplaces: null, stored: true, stagingStored: true, setDraftStored: true,
+          storedFilename: e.setDraftSaved.filename, savedLabel: e.caption || "" });
+      });
+      relabels.forEach(e => { e.savedLabel = e.caption || ""; });
+      for (let i = list.length - 1; i >= 0; i--) if (list[i].pendingRemove) list.splice(i, 1);
+      // The files set.json no longer names.
+      const named = setDraftNamedFiles(draft);
+      const deleted = [], notDeleted = [];
+      for (const f of gone) {
+        if (named.has(f)) continue;
+        try { await graph().deleteItem(setDraftFolder(id) + "/" + f); deleted.push(f); }
+        catch (err) { notDeleted.push(f); }
+      }
+      const parts = [];
+      if (uploaded.length) parts.push("saved " + uploaded.map(e => e.setDraftSaved.filename).join(", "));
+      if (removes.length) parts.push("took off " + removes.length);
+      if (relabels.length) parts.push(relabels.length + " label" + (relabels.length === 1 ? "" : "s"));
+      if (deleted.length) parts.push("deleted " + deleted.join(", "));
+      noteSaveOutcome((failed.length ? "partly saved: " : "") + parts.join("; ") + (failed.length ? "; not saved: " + failed.join("; ") : "") +
+        (notDeleted.length ? "; not deleted: " + notDeleted.join(", ") : ""));
+      return { ok: !failed.length, message: (parts.length ? "Saved to " + id + "'s draft: " + parts.join("; ") + "." : "") +
+        (failed.length ? " Not saved (still here, tap Save again): " + failed.join("; ") + "." : "") +
+        (notDeleted.length ? " Could not delete from Staging: " + notDeleted.join(", ") + " (they do no harm)." : "") };
+    } catch (err) {
+      noteSaveOutcome("failed (" + saveFailureReason(err) + ")");
+      return { ok: false, message: "Couldn't save " + id + "'s draft (" + saveFailureReason(err) + "). Nothing was taken off; the photos are still here — tap Save again." };
+    }
+  }
+
   // Manage Photos' ONE Save (Oct 2026, backlog m): photos and labels
   // together, shown only while something on this record is unsaved. (The
   // element keeps its old id; it used to be "Save labels".)
@@ -32430,6 +33319,17 @@
     if (editSaveInFlight) { showToast(EDIT_SAVE_LOCK_TEXT); return; }
     const btn = document.getElementById("managePhotosSaveLabelsBtn");
     let res;
+    if (setDraftPhotoTargetId(ctx.id)) {
+      await withEditSaveLock(async () => {
+        const setProgress = pendingButtonProgress(btn);
+        try { res = await saveSetDraftPhotos(ctx.id, setProgress); }
+        finally { setProgress(null); }
+      }, "Manage Photos " + ctx.id + " (Set draft)");
+      showToast(res.message);
+      refreshManagePhotosSaveLabelsBtn();
+      renderManagePhotos();
+      return;
+    }
     await withEditSaveLock(async () => {
       const setProgress = pendingButtonProgress(btn);
       try { res = await savePhotosAndLabels(ctx.id, setProgress); }
@@ -32489,7 +33389,7 @@
     return galleryFor(targetId).filter(e => !e.pendingRemove);
   }
   function pendingPhotoEntries(targetId) {
-    if (!targetId || targetId === ADDCOIN_GALLERY_ID || !photoCommitTargetId(targetId)) return [];
+    if (!targetId || targetId === ADDCOIN_GALLERY_ID || !photoPendingTargetId(targetId)) return [];
     return (galleryStore[targetId] || []).filter(e => e.pendingSave || e.pendingRemove);
   }
   function pendingPhotoCount(targetId) { return pendingPhotoEntries(targetId).length; }
@@ -32847,7 +33747,7 @@
     // Pending (saved record): remember what this replaces, so Discard can
     // put it back in the same place. Replacing a pick that was itself never
     // saved points past it, at the photo the sheet still holds (if any).
-    if (photoCommitTargetId(targetId) && oldEntry) {
+    if (photoPendingTargetId(targetId) && oldEntry) {
       newEntry.pendingReplaces = oldEntry.pendingSave ? (oldEntry.pendingReplaces || null) : oldEntry;
       if (newEntry.pendingReplaces) newEntry.pendingReplaces.pendingRemove = false;
     }
@@ -33351,7 +34251,10 @@
     // "This Reference photo …" (Ray's wording, C2).
     const noun = escapeHtmlText(!def ? "photo" : (/photo$|certificate$/i.test(def.label) ? def.label : def.label + " photo"));
     if (isUndo) { confirmUndoReplaceDialog(noun, finish); return; }
-    const body = removesSaved
+    const body = removesSaved && setDraftPhotoTargetId(targetId)
+      ? "<p>This " + noun + " will be taken off the Set's draft when you tap <b>Save</b>, and its file deleted from Staging. " +
+        "Until then nothing changes, and Discard brings it back.</p>"
+      : removesSaved
       ? "<p>This " + noun + " will be removed when you tap <b>Save</b>. Until then nothing changes, " +
 "and Discard brings it back. The photo file itself is never deleted.</p>"
       : "<p>This " + noun + " hasn't been saved yet, so taking it off writes nothing.</p>";
@@ -33377,7 +34280,7 @@
   function confirmRemoveGalleryPhoto(targetId, entry, onRemoved, rerender) {
     const def = galleryTypeDef(entry && entry.type);
     const label = (def && def.label) || "this photo";
-    if (entry && photoCommitTargetId(targetId)) {
+    if (entry && photoPendingTargetId(targetId)) {
       confirmRemovePendingPhoto(targetId, entry, rerender || onRemoved);
       return;
     }
@@ -33885,7 +34788,7 @@
   function openSubGroupPhotoSheet(sgId, titleOverride) {
     subGroupSheetId = sgId || DEFAULT_SUBGROUP_ID;
     const row = document.querySelector('#addSetSubGroups .subgroup-row[data-sg-id="' + subGroupSheetId + '"]');
-    const name = row ? (row.querySelector(".sg-name").value.trim() || "Sub-group") : null;
+    const name = row ? (row.querySelector(".sg-name").value.trim() || "Subset") : null;
     document.getElementById("subGroupPhotoTitle").textContent =
       titleOverride || (name ? name + " — photos" : "Set photos");
     renderSubGroupPhotoSheet();
@@ -33961,9 +34864,10 @@
             // upload/promotion/Docket working unchanged while the UI moves to
             // the new taxonomy. (The legacy _set.jpg convention itself is
             // deliberately not migrated — see CLAUDE.md decision 5.)
-            if (changedType === "ogp_obverse") {
-              addSetPhotoFiles["whole"] = newEntry ? (newEntry.blob || null) : null;
-            }
+            // (Set build Stage 2, S2-3) The Package front is a gallery photo
+            // like the back ({id}_ogp_front.jpg): it no longer goes through
+            // addSetPhotoFiles.whole / set.jpg / draft.wholeSetPhoto, which
+            // stay readable for older drafts only.
             renderAddSetDocs();
             redrawAddSetDocsWidget(); // (cq) one picture in both places
           }
@@ -33979,7 +34883,7 @@
 
     host.appendChild(pairBlock(
       "🖼️ Whole set — front &amp; back",
-      "The complete set as received. Optional, and independent of sub-groups — each sub-group has its own photos on its row above.",
+      "The whole Set together. Optional. Each subset has its own pair on its row under Subsets.",
       SUBGROUP_PAIR, DEFAULT_SUBGROUP_ID));
 
     updateAddSetDocsCount();
@@ -34100,8 +35004,11 @@
     // still in progress, nothing on the All sheet yet) keeps them in memory.
     document.getElementById("managePhotosNote").textContent = photoCommitTargetId(ctx.id)
       ? "Photos and labels save to OneDrive when you tap Save. Nothing is written until then."
+      : setDraftPhotoTargetId(ctx.id)
+      ? "Photos and labels save to the Set's draft in Staging when you tap Save. Nothing is written until then."
       : "This record isn't on the All sheet yet, so photos added here are kept for this session only.";
     renderManagePhotos();
+    if (setDraftPhotoTargetId(ctx.id)) loadSetDraftPhotosForManage(ctx);
   }
 
   // Photo touchpoint consolidation (locked in): describes what a record's
@@ -34303,7 +35210,7 @@
         // the label field already focused, keyboard up; a tap on the photo
         // just opens it (Ray's tablet test of 0a0cbd1).
         const openViewer = (focus) => openGalleryPhotoInViewer(entry, {
-          title: def ? def.label : "Photo",
+          title: def ? galleryEntryTypeLabel(entry) : "Photo",
           label: { draft, hint: photoLabelSaveHint(thumb), title: "Label for this " + photoNoun, focus: !!focus }
         });
         photoEl.addEventListener("click", (e) => { if (e.target.closest("button")) return; openViewer(false); });
@@ -34521,7 +35428,7 @@
     appendManageSection(host, "🖼️ Whole set — front &amp; back",
       manageCount(id, e => isSubGroupEntry(e) && (e.subGroupId || DEFAULT_SUBGROUP_ID) === DEFAULT_SUBGROUP_ID),
       (body) => managePairBlock(body, null,
-        "The complete set as received. Independent of sub-groups.",
+        "The complete set as received. Independent of subsets.",
         SUBGROUP_PAIR, id, DEFAULT_SUBGROUP_ID, render, setPickOpts),
       { open: openTitles.has("🖼️ Whole set — front & back") });
 
@@ -34532,17 +35439,22 @@
       ? ctx.draft.subGroups
       : [...new Set(galleryFor(id).filter(isSubGroupEntry)
           .map(e => e.subGroupId || DEFAULT_SUBGROUP_ID)
-          .filter(sg => sg !== DEFAULT_SUBGROUP_ID))].map(sg => ({ id: sg, name: sg }));
+          .filter(sg => sg !== DEFAULT_SUBGROUP_ID))].map(sg => {
+            // (S2-6) A Set on All names its subset from the Photos rows' Label.
+            const e = galleryFor(id).find(x => isSubGroupEntry(x) && x.subGroupId === sg && String(x.caption || "").trim());
+            return { id: sg, name: (setSubsetNames[id] && setSubsetNames[id][sg]) || (e ? String(e.caption).trim() : sg) };
+          });
+    if (ctx.draft && ctx.draft.subGroups) noteSetSubsetNames(id, ctx.draft.subGroups);
     if (subGroups.length) {
-      appendManageSection(host, "🧩 Sub-groups",
-        subGroups.length + " group" + (subGroups.length === 1 ? "" : "s"),
+      appendManageSection(host, "🧩 Subsets",
+        subGroups.length + " subset" + (subGroups.length === 1 ? "" : "s"),
         (body) => {
           subGroups.forEach(sg => {
-            managePairBlock(body, sg.name || "Sub-group",
+            managePairBlock(body, sg.name || "Subset",
               null, SUBGROUP_PAIR, id, sg.id, render, setPickOpts);
           });
         },
-        { open: openTitles.has("🧩 Sub-groups") });
+        { open: openTitles.has("🧩 Subsets") });
     }
 
     appendManageSection(host, "📜 COA / certificates",
@@ -34576,7 +35488,9 @@
       appendManageSection(host, "🪙 Coins in this Set",
         children.length + " coin" + (children.length === 1 ? "" : "s"),
         (body) => {
-          children.forEach(child => {
+          children.forEach(child0 => {
+            // (R1-b) A draft's coin has no `id`, only its `collectionID`.
+            const child = child0.id ? child0 : Object.assign({}, child0, { id: child0.collectionID });
             const row = document.createElement("div");
             row.className = "case album-card";
             row.style.cursor = "pointer";
@@ -34678,7 +35592,7 @@
         thumb.innerHTML = `
           ${canRemove ? `<button type="button" class="gc-remove" aria-label="Remove photo" title="Remove">✕</button>` : ""}
           ${galleryThumbInner(entry)}
-          <div class="gc-type">${def ? def.label : entry.type}</div>
+          <div class="gc-type">${escapeHtmlText(galleryEntryTypeLabel(entry))}</div>
           <input type="text" class="gc-caption" placeholder="Caption…" value="${(entry.caption || "").replace(/"/g, "&quot;")}">
         `;
         // (cq) ✕ asks first, then takes off THIS photo, looked up at the tap
@@ -34757,7 +35671,7 @@
       const def = galleryTypeDef(entry.type);
       const thumb = document.createElement("div");
       thumb.className = "gc-thumb";
-      thumb.innerHTML = `${galleryThumbInner(entry)}<div class="gc-type">${def ? def.label : entry.type}</div>`;
+      thumb.innerHTML = `${galleryThumbInner(entry)}<div class="gc-type">${escapeHtmlText(galleryEntryTypeLabel(entry))}</div>`;
       thumb.addEventListener("click", () => onThumbClick(index));
       containerEl.appendChild(thumb);
     });
@@ -34809,7 +35723,7 @@
         const def = galleryTypeDef(entry.type);
         const cell = document.createElement("div");
         cell.className = "gv-cell";
-        const cap = [def ? def.label : entry.type, entry.caption].filter(Boolean).join(" — ");
+        const cap = galleryEntryLabelWithCaption(entry);
         cell.innerHTML = `${galleryThumbInner(entry)}<div class="gv-cap">${escapeHtmlText(cap)}</div>`;
         grid.appendChild(cell);
         paintStoredThumbWhenReady(entry, cell);
@@ -35056,7 +35970,7 @@
   // right (a parent Set's COA shown on its child coin's page).
   function openCoinPhotoInViewer(coin, entry, opts) {
     const def = galleryTypeDef(entry.type);
-    const label = (opts && opts.label) || [def ? def.label : entry.type, entry.caption].filter(Boolean).join(" — ");
+    const label = (opts && opts.label) || galleryEntryLabelWithCaption(entry, coin && coin.id);
     const token = openMediaViewer(detailTitleText(coin));
     setMediaViewerFooter(`<span>${escapeHtmlText(label)}</span>`);
     return showEntryInMediaViewer(entry, label, token);
@@ -35093,8 +36007,7 @@
   }
   function mediaViewerItemLabel(item) {
     if (item.label) return item.label;
-    const def = galleryTypeDef(item.entry.type);
-    return [def ? def.label : item.entry.type, item.entry.caption].filter(Boolean).join(" — ");
+    return galleryEntryLabelWithCaption(item.entry);
   }
   function showMediaViewerAt(seq, index) {
     const item = seq.items[index];
@@ -35106,7 +36019,7 @@
     mediaViewerSeq = seq;                                       // ...so it is set again here
     updateMediaViewerNav();
     setMediaViewerFooter(`<span>${escapeHtmlText(mediaViewerItemLabel(item))}</span>`);
-    showEntryInMediaViewer(entry, def ? def.label : entry.type, token);
+    showEntryInMediaViewer(entry, galleryEntryTypeLabel(entry), token);
     // The photos either side, fetched ahead through the existing read path.
     [index - 1, index + 1].forEach(i => {
       const nb = seq.items[i] && seq.items[i].entry;
@@ -35186,7 +36099,7 @@
   function openGalleryPhotoInViewer(entry, opts) {
     opts = opts || {};
     const def = galleryTypeDef(entry.type);
-    const typeLabel = def ? def.label : entry.type;
+    const typeLabel = def ? galleryEntryTypeLabel(entry) : entry.type;
     const token = openMediaViewer(opts.title || typeLabel);
     const lab = opts.label || null;
     if (lab) {
@@ -38921,7 +39834,8 @@
         if (new RegExp("^" + def.suffix + "_original" + num).test(stem)) return { type: def.key, raw: true };
       } else if (def.repeatable) {
         if (new RegExp("^" + def.suffix + "_\\d+$").test(stem)) return { type: def.key, raw: false };
-      } else if (new RegExp("^" + def.suffix + num).test(stem)) {
+      } else if (new RegExp("^" + def.suffix + num).test(stem) ||
+                 (def.legacySuffix && new RegExp("^" + def.legacySuffix + num).test(stem))) {
         return { type: def.key, raw: false };
       }
     }
@@ -40429,6 +41343,8 @@
   function updateAddSetTrackIndividuallyVisibility() {
     const trackIndividually = document.getElementById("addSetTrackIndividually").checked;
     document.getElementById("addSetIndividualTrackingFields").style.display = trackIndividually ? "block" : "none";
+    // (S2-7) Subsets are always shown; only a tracked Set gives them a coin count.
+    document.getElementById("view-addset").classList.toggle("addset-tracked", trackIndividually);
     document.getElementById("addSetStartBtn").textContent = trackIndividually
       ? "Reserve ID & start capturing coins"
       : "Reserve ID & save set";
@@ -40471,6 +41387,43 @@
   // see wireAddSetPhotoSlot's isReceipt branch); every other key keeps its
   // fixed ".jpg" name, assigned directly at the uploadDraftPhoto() call site.
   const addSetPhotoFilenames = { receipt: "receipt.pdf" };
+  // (Set build Stage 2, S2-8; Ray's Q4 of 6 Dec) The receipt is uploaded to
+  // Staging under its FINAL name: {id}_receipt.pdf for "this Set only", or
+  // Seller_YYYY-MM-DD_receipt.pdf for "an order with other items" when the
+  // Seller and Purchase Date are both filled. A blank one never blocks:
+  // the Staging file is then {id}_receipt.pdf, set.json keeps
+  // receiptFor "order", and Finish makes the order's name from the Seller
+  // and date as they are then (setReceiptFinalWish).
+  const SET_RECEIPT_FOR = { SET: "set", ORDER: "order" };
+  function addSetReceiptFor() {
+    const el = document.querySelector('input[name="addSetReceiptFor"]:checked');
+    return el && el.value === SET_RECEIPT_FOR.ORDER ? SET_RECEIPT_FOR.ORDER : SET_RECEIPT_FOR.SET;
+  }
+  // "6 Dec 2026" from "2026-12-06" (screen text only).
+  function formatShortDateText(iso) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ""));
+    if (!m) return String(iso || "");
+    const mon = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][Number(m[2]) - 1] || m[2];
+    return Number(m[3]) + " " + mon + " " + m[1];
+  }
+  function setReceiptExt(name) {
+    const n = String(name || ""), dot = n.lastIndexOf(".");
+    return dot > 0 ? n.slice(dot) : ".pdf";
+  }
+  // The receipt's wished-for name: an order's Seller_date name when both are
+  // known, else {id}_receipt{ext}.
+  function setReceiptWishName(collectionId, receiptFor, seller, isoDate, ext) {
+    const e = ext || ".pdf";
+    if (receiptFor === SET_RECEIPT_FOR.ORDER && e === ".pdf") {
+      const order = receiptSellerDateName(seller, isoDate);
+      if (order) return order;
+    }
+    return collectionId + "_receipt" + e;
+  }
+  function addSetReceiptStagingName(collectionId) {
+    const ps = readAddSetPurchaseStorage();
+    return setReceiptWishName(collectionId, addSetReceiptFor(), ps.vendor, ps.purchaseDate, setReceiptExt(addSetPhotoFilenames.receipt));
+  }
 
   // Lightweight photo-slot wiring for Add Set (plain preview + File capture,
   // no circular crop adjuster — set/receipt/child photos are rectangular
@@ -40791,7 +41744,83 @@
     if (countEl && !addSetExpectedTouched && !countEl.disabled) countEl.value = coins.length;
   }
 
+  // (F-4, set build Stage 2) Add Set's Step 1 is an editing screen for the
+  // leave guard (a new Set before Reserve, and a resumed draft's Step 1).
+  // Only what the user really did counts: a box is unsaved while it differs
+  // from what it held when the user first got to it (trusted events only,
+  // the Add Coin rule), so a product-code fill or a checklist deep-link is
+  // not "unsaved". Subset rows added or taken off, picked photos (the Add
+  // Set gallery, or a resumed draft's own gallery) and the receipt (a file,
+  // a wrap still running, the Binder choice) count too.
+  const addSetLeaveBaseline = new Map(); // control -> value when first reached
+  const addSetLeaveTouched = new Set();
+  let addSetLeaveSubsetRows = 0;
+  let addSetLeaveClean = false;          // set by a finished save, until the next edit
+  function addSetLeaveControl(target) {
+    let el = target;
+    if (el && el.closest && !/^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName)) {
+      const label = el.closest("label");
+      el = label && label.control ? label.control : null;
+    }
+    if (!el || el.type === "file" || !/^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName)) return null;
+    return el;
+  }
+  function resetAddSetLeaveGuard() {
+    addSetLeaveBaseline.clear();
+    addSetLeaveTouched.clear();
+    const rows = document.getElementById("addSetSubGroups");
+    addSetLeaveSubsetRows = rows ? rows.children.length : 0;
+    addSetLeaveClean = false;
+  }
+  function markAddSetSaved() { resetAddSetLeaveGuard(); addSetLeaveClean = true; }
+  function initAddSetLeaveGuard() {
+    const view = document.getElementById("view-addset");
+    if (!view) return;
+    ["focusin", "pointerdown", "keydown"].forEach(ev => view.addEventListener(ev, e => {
+      if (!e.isTrusted) return;
+      const el = addSetLeaveControl(e.target);
+      if (el && !addSetLeaveBaseline.has(el)) addSetLeaveBaseline.set(el, addCoinControlValue(el));
+    }, true));
+    ["input", "change"].forEach(ev => view.addEventListener(ev, e => {
+      if (!e.isTrusted) return;
+      addSetLeaveClean = false;
+      const el = addSetLeaveControl(e.target);
+      if (!el) return;
+      if (!addSetLeaveBaseline.has(el)) addSetLeaveBaseline.set(el, null);
+      addSetLeaveTouched.add(el);
+    }, true));
+    view.addEventListener("click", e => { if (e.isTrusted) addSetLeaveClean = false; }, true);
+  }
+  function addSetUnsavedCounts() {
+    const c = { fields: 0, photos: 0, receipts: 0 };
+    if (addSetLeaveClean) return c;
+    addSetLeaveTouched.forEach(el => {
+      if (!el.isConnected) return;
+      const base = addSetLeaveBaseline.get(el);
+      if (base === null || base === undefined || !formValuesEqual(el.type === "number", base, addCoinControlValue(el))) c.fields++;
+    });
+    const rows = document.getElementById("addSetSubGroups");
+    if (rows && rows.children.length !== addSetLeaveSubsetRows) c.fields++;
+    const draftId = currentSetDraft ? currentSetDraft.collectionID : "";
+    const unsavedPick = (e, id) => e && e.blob && !(e.setDraftSaved && (!id || e.setDraftSaved.id === id));
+    c.photos = galleryFor(ADDSET_GALLERY_ID).filter(e => unsavedPick(e, draftId)).length +
+      (draftId ? galleryFor(draftId).filter(e => unsavedPick(e, draftId)).length : 0);
+    if (addSetPhotoFiles.receipt) c.receipts = 1;
+    else if (addSetReceiptBinder && !(currentSetDraft && currentSetDraft.receiptBinder)) c.receipts = 1;
+    return c;
+  }
+  function discardAddSetStep1() {
+    cancelAllReceiptWraps();
+    const draftId = currentSetDraft ? currentSetDraft.collectionID : "";
+    if (draftId) {
+      const list = galleryFor(draftId);
+      for (let i = list.length - 1; i >= 0; i--) if (list[i].blob && !(list[i].setDraftSaved && list[i].setDraftSaved.id === draftId)) list.splice(i, 1);
+    }
+    showAddSetStep1(); // resets the form, the Add Set gallery and the receipt slot
+  }
+
   function initAddSet() {
+    initAddSetLeaveGuard();
     // Populate the child denomination dropdown from the same coded list Add Coin uses.
 
     populateAddSetNameOptions();
@@ -40933,7 +41962,7 @@
     const newCount = Number(document.getElementById("addSetAdjustCountInput").value);
     if (!newCount || newCount < 0) { showToast("Enter a valid count."); return; }
     const sub = currentSubGroupForNextChild(draft);
-    if (draft.subGroups && draft.subGroups.length && sub) {
+    if (coinSubGroups(draft).length && sub) {
       sub.expectedCount = newCount; // sub is the actual element inside draft.subGroups — mutates in place
     } else {
       draft.expectedChildCount = newCount;
@@ -40960,7 +41989,7 @@
     row.style.cssText = "margin-top:8px;";
     row.innerHTML = `
       <div style="display:flex; gap:8px; align-items:center;">
-        <input type="text" class="sg-name" placeholder="Sub-group name" style="flex:2;" value="${(name || "").replace(/"/g, "&quot;")}">
+        <input type="text" class="sg-name" placeholder="Subset name" style="flex:2;" value="${(name || "").replace(/"/g, "&quot;")}">
         <input type="number" class="sg-count" placeholder="count" inputmode="numeric" style="flex:1;" value="${count != null ? count : ""}">
         <button type="button" class="sg-remove" style="background:none; border:none; color:var(--text-muted); font-size:18px; cursor:pointer;">✕</button>
       </div>
@@ -40974,9 +42003,9 @@
       // (cq, Ray's Q2) A sub-group with photos asks first: they go with it.
       const n = galleryEntriesForSubGroup(addSetGalleryTargetId(), sgId).length;
       if (!n) { remove(); return; }
-      const name = row.querySelector(".sg-name").value.trim() || "this sub-group";
+      const name = row.querySelector(".sg-name").value.trim() || "this subset";
       showWriteGuard({
-        title: "Remove sub-group?",
+        title: "Remove subset?",
         bodyHtml: "<p>Remove <strong>" + escapeHtmlText(name) + "</strong> and its " + n + " photo" + (n === 1 ? "" : "s") + "?</p>" +
           "<p>They haven't been saved yet, so nothing is written; they go with it.</p>",
         buttons: [{ label: "Cancel" }, { label: "Remove", primary: true, onClick: remove }]
@@ -40992,9 +42021,19 @@
       .map(r => ({
         id: r.dataset.sgId,
         name: r.querySelector(".sg-name").value.trim(),
-        expectedCount: Number(r.querySelector(".sg-count").value) || 0
+        expectedCount: document.getElementById("addSetTrackIndividually").checked ? (Number(r.querySelector(".sg-count").value) || 0) : 0
       }))
       .filter(sg => sg.name);
+  }
+  // (S-Q3) The first subset row that has photos but no name ("subset 2"), or "".
+  function unnamedSubsetWithPhotos() {
+    const rows = [...document.querySelectorAll("#addSetSubGroups .subgroup-row")];
+    for (let i = 0; i < rows.length; i++) {
+      const r = rows[i];
+      if (r.querySelector(".sg-name").value.trim()) continue;
+      if (galleryEntriesForSubGroup(addSetGalleryTargetId(), r.dataset.sgId).length) return "subset " + (i + 1);
+    }
+    return "";
   }
 
   // Which gallery the Add Set screen's photos belong to — the resumed draft's
@@ -41044,7 +42083,10 @@
     document.getElementById("addSetStep1Main").style.display = "none";
     document.getElementById("addSetPurchaseView").style.display = which === "purchase" ? "block" : "none";
     document.getElementById("addSetStorageView").style.display = which === "storage" ? "block" : "none";
-    setNavBack(() => showAddSetStep1Main()); // subview → Step 1 main
+    // subview → Step 1 main: stays on Add Set, so the leave guard (F-4) does not ask
+    const toMain = () => showAddSetStep1Main();
+    toMain.staysOnScreen = true;
+    setNavBack(toMain);
     window.scrollTo({ top: 0 });
   }
 
@@ -41053,9 +42095,11 @@
     const price = document.getElementById("addSetCost").value;
     const shipping = document.getElementById("addSetShippingCost").value;
     const vendor = document.getElementById("addSetVendor").value;
+    const pdate = document.getElementById("addSetPurchaseDate").value;
     const purchaseParts = [];
     if (price) purchaseParts.push(formatCurrency(price));
     if (vendor) purchaseParts.push(vendor);
+    if (pdate) purchaseParts.push(formatShortDateText(pdate));
     if (shipping) purchaseParts.push("+" + formatCurrency(shipping) + " shipping");
     document.getElementById("addSetPurchaseInfoSummary").textContent =
       purchaseParts.length ? purchaseParts.join(" · ") : "Tap to add price, seller, shipping";
@@ -41130,7 +42174,9 @@
     // null setChecklistContext — that survives navigate so applyAddSetContext
     // can read it; it's cleared only when actually leaving Add Set.
     document.getElementById("addSetContextBanner").classList.add("hidden");
+    document.getElementById("addSetReceiptForSet").checked = true; // (S2-8)
     updateAddSetRowSummaries(); // reflect the cleared purchase/storage fields
+    resetAddSetLeaveGuard(); // (F-4) a fresh Step 1 has nothing unsaved
   }
 
   // Resumes an EXISTING Set draft's Step 1 form — used by the Docket's
@@ -41176,6 +42222,7 @@
     document.getElementById("addSetCost").value = draft.cost != null ? draft.cost : "";
     document.getElementById("addSetShippingCost").value = draft.shippingCost != null ? draft.shippingCost : "";
     document.getElementById("addSetPurchaseDate").value = draft.purchaseDate || "";
+    document.getElementById(draft.receiptFor === SET_RECEIPT_FOR.ORDER ? "addSetReceiptForOrder" : "addSetReceiptForSet").checked = true; // (S2-8)
     document.getElementById("addSetVendor").value = draft.vendor || "";
     document.getElementById("addSetStorageLocation").value = draft.storageLocation || "";
     document.getElementById("addSetContainer").value = draft.container || "";
@@ -41229,6 +42276,7 @@
     renderAddSetDocs();
     const acc = document.getElementById("addSetDocsAccordion");
     if (acc) acc.scrollIntoView({ block: "center", behavior: "auto" });
+    resetAddSetLeaveGuard(); // (F-4) the draft as loaded is the baseline
   }
 
   // Deep-link pre-fill from a Sets completeness-checklist empty tile (A2):
@@ -41333,7 +42381,7 @@
     const out = [];
     lists.forEach(list => list.forEach(e => {
       const def = galleryTypeDef(e.type);
-      if (!def || !e.blob || e.type === "ogp_obverse") return;
+      if (!def || !e.blob) return;
       if (def.tier !== "set" && def.tier !== "subgroup") return;
       if (out.indexOf(e) === -1) out.push(e);
     }));
@@ -41386,7 +42434,9 @@
     // Expected count / sub-groups only mean anything when this Set is going
     // to Step 2 — meaningless (and hidden) for a single set-level record.
     const expected = trackIndividually ? (Number(document.getElementById("addSetExpectedCount").value) || 0) : 0;
-    const subGroups = trackIndividually ? readSubGroups() : [];
+    const subGroups = readSubGroups(); // (S2-7) tracked or not
+    const unnamed = unnamedSubsetWithPhotos();
+    if (unnamed) { noteSaveOutcome("not saved: " + unnamed + " has photos and no name"); showToast("Name " + unnamed + ": it has photos."); return; }
     const note = document.getElementById("addSetStep1Note");
 
     // Resuming an existing draft (resumeSetDraftAtStep1() sets this before
@@ -41402,8 +42452,11 @@
         // draft already had (uploadDraftPhoto returns "" when no new file
         // was picked, which would otherwise blank out an existing photo).
         const wholeName = (await uploadDraftPhoto(collectionId, "whole", "set.jpg")) || resumingDraft.wholeSetPhoto;
-        const newReceipt = await uploadDraftPhoto(collectionId, "receipt", addSetPhotoFilenames.receipt);
+        const newReceipt = await uploadDraftPhoto(collectionId, "receipt", addSetReceiptStagingName(collectionId));
         resumingDraft.photos = await uploadSetGalleryPhotos(collectionId, resumingDraft.photos); // B-1
+        // (S2-3) A new Package front replaces an old draft's set.jpg as the
+        // front (the old file stays in Staging; it is no longer moved).
+        const newFront = resumingDraft.photos.some(ph => ph.type === "ogp_obverse");
         // "Not scanned, paper in binder" picked now replaces the draft's receipt
         // (its old file stays in Staging); a new file replaces a Binder.
         const receiptName = addSetReceiptBinder ? "" : (newReceipt || resumingDraft.receiptPhoto);
@@ -41416,15 +42469,17 @@
         resumingDraft.setId = realSetIdOf(setChecklistContext && setChecklistContext.setId) || realSetIdOf(matched && matched.setId) || "";
         if (resumingDraft.trackIndividually) resumingDraft.composition = addSetStartComposition();
         resumingDraft.year = yearValue;
-        resumingDraft.wholeSetPhoto = wholeName;
+        resumingDraft.wholeSetPhoto = newFront ? "" : wholeName;
         resumingDraft.receiptPhoto = receiptName;
         if (addSetReceiptBinder) resumingDraft.receiptBinder = true;
         else if (newReceipt) delete resumingDraft.receiptBinder;
+        resumingDraft.receiptFor = addSetReceiptFor();
         Object.assign(resumingDraft, readAddSetPurchaseStorage());
         await writeSetDraft(resumingDraft);
         currentSetDraft = resumingDraft;
-        noteSaveOutcome("saved " + collectionId + "'s Step 1" + setStartFilesText(resumingDraft));
+        noteSaveOutcome("saved " + collectionId + "'s Step 1" + setStartFilesLogText(resumingDraft));
         showToast("Saved.");
+        markAddSetSaved();
         if (resumingDraft.trackIndividually) {
           renderChildStep();
         } else {
@@ -41463,15 +42518,17 @@
         addSetUnfinishedStart.firstWritten = true;
       }
       const wholeName = await uploadDraftPhoto(collectionId, "whole", "set.jpg");
-      const receiptName = await uploadDraftPhoto(collectionId, "receipt", addSetPhotoFilenames.receipt);
+      const receiptName = await uploadDraftPhoto(collectionId, "receipt", addSetReceiptStagingName(collectionId));
       draft.photos = await uploadSetGalleryPhotos(collectionId, []); // B-1: every other photo the section holds
       draft.wholeSetPhoto = wholeName;
       draft.receiptPhoto = receiptName;
       draft.receiptBinder = !receiptName && !!addSetReceiptBinder;
+      draft.receiptFor = addSetReceiptFor();
       await writeSetDraft(draft);
       addSetUnfinishedStart = null;
       currentSetDraft = draft;
-      noteSaveOutcome("saved: reserved " + collectionId + setStartFilesText(draft));
+      noteSaveOutcome("saved: reserved " + collectionId + setStartFilesLogText(draft));
+      markAddSetSaved();
       updateInProgressSetsBadge();
       if (trackIndividually) {
         showToast("Reserved " + collectionId + " — draft started in Staging" + setStartFilesText(draft) + ".");
@@ -41497,8 +42554,21 @@
   // (B-1) ", with 3 files" — every file the start put in Staging (the
   // Package front, the receipt and the photo section's photos).
   function setStartFilesText(draft) {
-    const n = (draft.wholeSetPhoto ? 1 : 0) + (draft.receiptPhoto ? 1 : 0) + (draft.photos || []).length;
+    const n = setStartFileNames(draft).length;
     return n ? ", with " + n + " file" + (n === 1 ? "" : "s") : "";
+  }
+  // (Set build Stage 2, S2-1 c) Every file the start holds in Staging, by name.
+  function setStartFileNames(draft) {
+    const out = [];
+    if (draft.wholeSetPhoto) out.push(draft.wholeSetPhoto);
+    (draft.photos || []).forEach(p => { if (p && p.filename) out.push(p.filename); });
+    if (draft.receiptPhoto) out.push(draft.receiptPhoto);
+    return out;
+  }
+  // The save log's outcome names each file ("..., with 2 files: a.jpg, b.pdf").
+  function setStartFilesLogText(draft) {
+    const names = setStartFileNames(draft);
+    return setStartFilesText(draft) + (names.length ? ": " + names.join(", ") : "");
   }
 
   function writeUnavailableMessage(e) {
@@ -41513,9 +42583,18 @@
   // expected count yet; null once every sub-group is full (see
   // allSubGroupsFull below — that's when there's no sensible "next" group
   // left to assign to).
+  // (Set build Stage 2, S2-7 / S2Q9) Subsets are for photos tracked or not;
+  // only a subset with a coin count (> 0, tracked Sets) takes coins. When at
+  // least one has a count, Expected = their sum and coins are assigned to
+  // them; otherwise the flat Expected count is used and coins carry no subset.
+  function coinSubGroups(draft) {
+    if (!draft || draft.trackIndividually === false) return [];
+    return (draft.subGroups || []).filter(sg => (Number(sg.expectedCount) || 0) > 0);
+  }
   function currentSubGroupForNextChild(draft) {
-    if (!draft.subGroups || !draft.subGroups.length) return null;
-    for (const sg of draft.subGroups) {
+    const groups = coinSubGroups(draft);
+    if (!groups.length) return null;
+    for (const sg of groups) {
       const captured = draft.children.filter(c => c.subGroup === sg.name).length;
       if (captured < sg.expectedCount) return sg;
     }
@@ -41523,7 +42602,8 @@
   }
 
   function allSubGroupsFull(draft) {
-    return draft.subGroups.length > 0 && draft.subGroups.every(sg =>
+    const groups = coinSubGroups(draft);
+    return groups.length > 0 && groups.every(sg =>
       draft.children.filter(c => c.subGroup === sg.name).length >= sg.expectedCount
     );
   }
@@ -41542,7 +42622,7 @@
     document.getElementById("addSetChildSetName").textContent = draft.setName;
     document.getElementById("addSetChildReservedId").textContent = "Parent " + draft.collectionID + " · next coin " + nextChildCollectionId(draft);
 
-    const hasSubGroups = draft.subGroups && draft.subGroups.length > 0;
+    const hasSubGroups = coinSubGroups(draft).length > 0;
     const sub = currentSubGroupForNextChild(draft);
     const pickerRow = document.getElementById("addSetSubGroupPickerRow");
     const progressEl = document.getElementById("addSetChildProgress");
@@ -41553,7 +42633,7 @@
     if (hasSubGroups) {
       pickerRow.style.display = "block";
       const sel = document.getElementById("addSetChildSubGroup");
-      sel.innerHTML = draft.subGroups.map(sg => `<option value="${escapeHtmlText(sg.name)}">${escapeHtmlText(sg.name)}</option>`).join("");
+      sel.innerHTML = coinSubGroups(draft).map(sg => `<option value="${escapeHtmlText(sg.name)}">${escapeHtmlText(sg.name)}</option>`).join("");
       // A paused coin's own sub-group wins over the computed default.
       if (draft.partialChild && draft.partialChild.subGroup) sel.value = draft.partialChild.subGroup;
       else if (sub) sel.value = sub.name;
@@ -41561,7 +42641,7 @@
       if (allSubGroupsFull(draft)) {
         progressEl.textContent = "You've captured " + captured + " coin" + (captured === 1 ? "" : "s") + " — add another, or tap Done?";
         adjustLabel.textContent = "";
-        adjustInput.value = draft.subGroups.reduce((s, g) => s + g.expectedCount, 0);
+        adjustInput.value = coinSubGroups(draft).reduce((s, g) => s + g.expectedCount, 0);
       } else {
         const inGroup = draft.children.filter(c => c.subGroup === sub.name).length;
         progressEl.textContent = captured + " captured · " + sub.name + " group: coin " + (inGroup + 1) + " of " + sub.expectedCount;
@@ -41663,7 +42743,18 @@
     });
     const nextId = nextChildCollectionId(draft);
     const paused = draft.partialChild && (!draft.partialChild.collectionID || draft.partialChild.collectionID === nextId);
-    if (addBtn) addBtn.textContent = paused ? "Continue coin " + nextId + " (paused)" : "Add coin " + nextId;
+    // (F-2) At the expected count with no coin paused, Done is the main
+    // button and comes first; adding another is the secondary one.
+    const total = setExpectedTotal(draft);
+    const atCount = !paused && total > 0 && children.length >= total;
+    const doneBtn = document.getElementById("addSetChildDoneBtn");
+    if (addBtn) addBtn.textContent = paused ? "Continue coin " + nextId + " (paused)" : (atCount ? "Add another coin " : "Add coin ") + nextId;
+    if (addBtn && doneBtn && addBtn.parentNode === doneBtn.parentNode) {
+      addBtn.classList.toggle("set-step-secondary", atCount);
+      doneBtn.classList.toggle("set-step-secondary", !atCount);
+      doneBtn.classList.toggle("set-step-first", atCount);
+      addBtn.parentNode.insertBefore(doneBtn, atCount ? addBtn : addBtn.nextSibling);
+    }
     if (nextNote) {
       const coin = (draft.composition || [])[children.length];
       nextNote.textContent = paused ? "Coin " + nextId + " was paused: its details and photos are kept in the draft."
@@ -41690,7 +42781,7 @@
       (!draft.partialChild.collectionID || draft.partialChild.collectionID === childId)) ? draft.partialChild : null;
     const subSel = document.getElementById("addSetChildSubGroup");
     const subGroup = existing ? (existing.subGroup || "") : (partial && partial.subGroup) ||
-      ((draft.subGroups && draft.subGroups.length && subSel) ? subSel.value : "");
+      ((coinSubGroups(draft).length && subSel) ? subSel.value : "");
     const coinIndex = editIndex != null ? editIndex : (draft.children || []).length;
     const coins = (editIndex == null && !partial) ? await setDraftCompositionCoins(draft) : [];
     if (!navigate("addcoin")) return false; // resets the form (and any earlier mode)
@@ -41931,6 +43022,9 @@
       }
       const draft = await readSetDraft(ctx.parentId);
       if (!draft) throw new Error("Set draft not found: " + ctx.parentId);
+      if (setFinishRowWritten(draft, ctx.childId)) {
+        throw new Error(ctx.childId + " is already on the All sheet (Finish set wrote it): nothing was written. Change it in Edit Coin after Finish.");
+      }
       const record = buildSetChildRecord(ctx.childId, readAddCoinFormForDraft(), match, up.photos, ctx);
       const at = draft.children.findIndex(c => c.collectionID === ctx.childId);
       if (ctx.editIndex != null) {
@@ -41944,6 +43038,9 @@
           ctx.childId + " is not saved. Go back to the Set and add it again.");
       } else {
         draft.children.push(record);
+        // (Revision 4, 4.3) A coin added to a ready Set returns it to Draft:
+        // Done marks it ready again.
+        if (draft.status === SET_STATUS.COMPLETE) draft.status = SET_STATUS.DRAFT;
       }
       if (ctx.editIndex == null && draft.partialChild &&
           (!draft.partialChild.collectionID || draft.partialChild.collectionID === ctx.childId)) draft.partialChild = null;
@@ -42031,11 +43128,36 @@
     });
   }
 
+  function setFinishRowWritten(draft, id) {
+    return !!(draft && (draft.allRowWritten === true || (draft.finishProgress && draft.finishProgress.rows && draft.finishProgress.rows[id])));
+  }
+  // Every Staging file name a Set draft still names (photos, children, the
+  // paused coin, the receipt).
+  function setDraftNamedFiles(draft) {
+    const names = new Set();
+    const add = (f) => { if (f) names.add(String(f)); };
+    add(draft.wholeSetPhoto); add(draft.receiptPhoto); add(draft.binderPhoto);
+    (draft.photos || []).forEach(p => add(p && (p.filename || p.stagedFilename)));
+    (draft.children || []).forEach(c => setChildPhotoList(c).forEach(p => add(typeof p === "string" ? p : p.filename)));
+    if (draft.partialChild) setChildPhotoList(draft.partialChild).forEach(p => add(typeof p === "string" ? p : p.filename));
+    return names;
+  }
+  async function deleteRemovedSetChildFiles(draft, child) {
+    const named = setDraftNamedFiles(draft);
+    const out = { deleted: [], failed: [] };
+    const files = [...new Set(setChildPhotoList(child).map(p => typeof p === "string" ? p : p.filename).filter(Boolean))];
+    for (const f of files) {
+      if (named.has(f)) continue;
+      try { await graph().deleteItem(setDraftFolder(draft.collectionID) + "/" + f); out.deleted.push(f); }
+      catch (e) { out.failed.push(f); }
+    }
+    return out;
+  }
   function confirmRemoveLastSetChild(childId) {
     showWriteGuard({
       title: "Remove " + escapeHtmlText(childId) + "?",
       bodyHtml: "<p>Remove <strong>" + escapeHtmlText(childId) + "</strong> from this Set's draft?</p>" +
-        "<p>Its photos stay in the Set's Staging folder; nothing else changes. Only the last coin can be removed, so the coins keep their letters.</p>",
+        "<p>Its photos are deleted from the Set's Staging folder. Only the last coin can be removed, so the coins keep their letters.</p>",
       buttons: [{ label: "Cancel", primary: true }, { label: "Remove", onClick: () => removeLastSetChild(childId) }]
     });
   }
@@ -42045,13 +43167,33 @@
       try {
         const draft = await readSetDraft(parentId);
         if (!draft) throw new Error("Set draft not found: " + parentId);
-        const last = draft.children[draft.children.length - 1];
-        if (!last || last.collectionID !== childId) throw new Error(childId + " is no longer the last coin of " + parentId + "; nothing was removed.");
-        draft.children.pop();
-        await writeSetDraft(draft);
+        const shown = currentSetDraft && currentSetDraft.collectionID === parentId ? currentSetDraft : null;
+        const shownLast = shown && shown.children[shown.children.length - 1];
+        let last = draft.children[draft.children.length - 1];
+        // (R1-a) An earlier Remove whose set.json write landed but whose
+        // answer was lost: the screen still shows the coin, set.json no
+        // longer has it. Tapping Remove again finishes that Remove (its
+        // files), never removes another coin.
+        const earlierLanded = !draft.children.some(c => c.collectionID === childId) && shownLast && shownLast.collectionID === childId &&
+          draft.children.length === shown.children.length - 1 &&
+          draft.children.every((c, i) => c.collectionID === shown.children[i].collectionID);
+        if (earlierLanded) last = shownLast;
+        else {
+          if (!last || last.collectionID !== childId) throw new Error(childId + " is no longer the last coin of " + parentId + "; nothing was removed.");
+          if (setFinishRowWritten(draft, childId)) throw new Error(childId + " is already on the All sheet (Finish set wrote it); nothing was removed.");
+          draft.children.pop();
+          if (draft.status === SET_STATUS.COMPLETE) draft.status = SET_STATUS.DRAFT; // Done marks it ready again
+          await writeSetDraft(draft);
+        }
         currentSetDraft = draft;
-        noteSaveOutcome("removed " + childId + " from " + parentId + "'s draft");
-        showToast("Removed " + childId + " from the draft. Its photos stay in Staging.");
+        // (R1-a) The coin's own Staging files go only AFTER set.json no longer
+        // names them, and only a file no other entry of the draft names.
+        const gone = await deleteRemovedSetChildFiles(draft, last);
+        noteSaveOutcome("removed " + childId + " from " + parentId + "'s draft" + (gone.deleted.length ? "; deleted " + gone.deleted.join(", ") : "") +
+          (gone.failed.length ? "; not deleted: " + gone.failed.join(", ") : ""));
+        showToast("Removed " + childId + " from the draft." + (gone.failed.length
+          ? " " + gone.failed.length + " of its files could not be deleted from Staging (" + gone.failed.join(", ") + "); they do no harm."
+          : gone.deleted.length ? " Its photos were deleted from Staging." : ""));
         renderChildStep();
       } catch (e) {
         noteSaveOutcome("failed (" + saveFailureReason(e) + ")");
@@ -42097,8 +43239,8 @@
     } catch (e) { showToast(writeUnavailableMessage(e)); }
   }
   function setExpectedTotal(draft) {
-    return (draft.subGroups && draft.subGroups.length)
-      ? draft.subGroups.reduce((s, g) => s + (Number(g.expectedCount) || 0), 0)
+    return coinSubGroups(draft).length
+      ? coinSubGroups(draft).reduce((s, g) => s + (Number(g.expectedCount) || 0), 0)
       : (Number(draft.expectedChildCount) || 0);
   }
   function markSetCompleteCountCheck(draft) {
@@ -42126,15 +43268,15 @@
         if (fresh.children.length !== draft.children.length) {
           throw new Error(draft.collectionID + "'s draft changed meanwhile (" + fresh.children.length + " coins now); nothing was marked. Tap Done again.");
         }
-        if (countChanged && !(fresh.subGroups && fresh.subGroups.length)) fresh.expectedChildCount = fresh.children.length;
+        if (countChanged && !coinSubGroups(fresh).length) fresh.expectedChildCount = fresh.children.length;
         fresh.status = SET_STATUS.COMPLETE;
         fresh.confirmedChildCount = fresh.children.length;
         await writeSetDraft(fresh);
         currentSetDraft = fresh;
         updateInProgressSetsBadge();
         noteSaveOutcome("ready to finish with " + fresh.children.length + " coin" + (fresh.children.length === 1 ? "" : "s"));
-        showToast(fresh.collectionID + " is ready to finish, with " + fresh.children.length + " coin" + (fresh.children.length === 1 ? "" : "s") + ". It waits on the Docket.");
-        navigate("dashboard");
+        showToast(fresh.collectionID + " is ready to finish, with " + fresh.children.length + " coin" + (fresh.children.length === 1 ? "" : "s") + ". Finish set writes it to the All sheet; it also waits on the Docket.");
+        await openSetFinishScreen(fresh.collectionID);
       } catch (e) {
         noteSaveOutcome("failed (" + saveFailureReason(e) + ")");
         showToast(writeUnavailableMessage(e));
@@ -42161,9 +43303,7 @@
     if (!drafts.length) { emptyNote.style.display = "block"; updateInProgressSetsBadge(0); return; }
     drafts.sort((a, b) => (b.createdDate || "").localeCompare(a.createdDate || ""));
     drafts.forEach(draft => {
-      const total = (draft.subGroups && draft.subGroups.length)
-        ? draft.subGroups.reduce((s, g) => s + (g.expectedCount || 0), 0)
-        : draft.expectedChildCount;
+      const total = setExpectedTotal(draft);
       const item = document.createElement("div");
       item.className = "case wish-item";
       item.style.cursor = "pointer";

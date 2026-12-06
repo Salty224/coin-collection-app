@@ -10,7 +10,7 @@
 //   K1  (R6) Add Set's Category list is Lookup_Categories where AppliesTo
 //       includes Set or is blank, sheet order, no "Other"
 //   K2  ...and before that sheet is read, the old list without "Other"
-//   K3  Purchase Date sits on Step 1's main view, not the drill-down
+//   K3  Purchase Date sits in the Purchase Details drill-down (Stage 2; Stage 1 had it on the main view)
 //   S1  (Q2) a product code is never stored as SetID; a real DB_Sets SetID is
 //   C1  (R2) a Qty 2 slot is two coins sharing the slot; order by SlotPosition
 //   C2  (R1) the slot's CoinID column wins; else exactly one DB_Coins row
@@ -177,7 +177,8 @@ module.exports = defineSuite("set-child-form", async ({ check, selfCheck, openAp
     JSON.stringify(A.k1) === JSON.stringify(["", "Proof Set", "Silver Eagle", "Diamond Field Set"]));
   ok("K2 ...before that sheet is read, the old list without Other: " + JSON.stringify(A.k2),
     A.k2.length === 11 && A.k2.includes("Mint Set") && A.k2.includes("Best of the Mint Set") && !A.k2.includes("Other"));
-  ok("K3 Purchase Date is on Step 1's main view, not only in the drill-down: " + JSON.stringify(A.k3), A.k3.main && !A.k3.drill);
+  // (Set build Stage 2, Ray 6 Dec) Purchase Date is back under Purchase Details.
+  ok("K3 Purchase Date is in the Purchase Details drill-down, not on Step 1's main view: " + JSON.stringify(A.k3), !A.k3.main && A.k3.drill);
   ok("S1 a product code is never stored as SetID; a real DB_Sets SetID is: " + JSON.stringify(A.s1),
     A.s1.code === "" && A.s1.real === "S-2026-SD-01" && A.s1.fakeChecklist === "");
   ok("C1 a Qty 2 slot is two coins, in SlotPosition order: " + JSON.stringify(A.c1), JSON.stringify(A.c1) === JSON.stringify(["1:1:1C", "2:1:5C", "2:2:5C"]));
@@ -322,18 +323,25 @@ module.exports = defineSuite("set-child-form", async ({ check, selfCheck, openAp
     await T.save();
     const d = T.draft(id);
     const rmOffered = [...document.querySelectorAll("#addSetChildList .set-child-saved")].map(r => !!r.querySelector(".set-child-remove"));
+    const filesAfter = T.files(id).length;
+    const aFiles = T.files(id).filter(f => /-A_/.test(f)).length;
     await removeLastSetChild(id + "-B");
     const d2 = T.draft(id);
     return { banner, pauseShown, clean, variety: d.children[0].remarks, coinId: d.children[0].coinId, count: d.children.length,
-      filesBefore, filesAfter: T.files(id).length, photos: d.children[0].photos.map(p => p.filename), rmOffered,
-      afterRemove: d2.children.map(c => c.collectionID), filesStay: T.files(id).filter(f => /-B_/.test(f)).length };
+      filesBefore, filesAfter, photos: d.children[0].photos.map(p => p.filename), rmOffered,
+      afterRemove: d2.children.map(c => c.collectionID), filesStay: T.files(id).filter(f => /-B_/.test(f)).length,
+      aFilesBefore: aFiles, aFilesAfter: T.files(id).filter(f => /-A_/.test(f)).length };
   });
   ok("E1 Edit a saved coin: a clean Save writes nothing; a changed field saves in place; no photo uploaded again: " + JSON.stringify(E),
     /^Editing .*-A in /.test(E.banner) && !E.pauseShown && E.clean.same && /No changes to save/.test(E.clean.toast) &&
     E.variety === "Edited" && E.coinId === "C-2015-W-$1-01" && E.count === 2 && E.filesAfter === E.filesBefore &&
     JSON.stringify(E.photos) === JSON.stringify([cid + "_obverse_cropped.jpg", cid + "_obverse_original.jpg"]));
-  ok("E2 only the last coin offers ✕; removing it keeps the first and leaves its files in Staging: " + JSON.stringify({ rm: E.rmOffered, after: E.afterRemove, files: E.filesStay }),
-    JSON.stringify(E.rmOffered) === JSON.stringify([false, true]) && JSON.stringify(E.afterRemove) === JSON.stringify([cid]) && E.filesStay === 2);
+  // R1-a (set build Stage 2): removing the last coin deletes ITS files from
+  // Staging (after set.json no longer names them); the first coin's stay.
+  ok("E2 only the last coin offers ✕; removing it keeps the first, deletes its own files from Staging and keeps the first's: " +
+      JSON.stringify({ rm: E.rmOffered, after: E.afterRemove, files: E.filesStay, a: [E.aFilesBefore, E.aFilesAfter] }),
+    JSON.stringify(E.rmOffered) === JSON.stringify([false, true]) && JSON.stringify(E.afterRemove) === JSON.stringify([cid]) && E.filesStay === 0 &&
+    E.aFilesBefore === 2 && E.aFilesAfter === 2);
 
   // ---------- D: Done ----------
   const D = await page.evaluate(async () => {
@@ -388,7 +396,7 @@ module.exports = defineSuite("set-child-form", async ({ check, selfCheck, openAp
   ok("D3 fewer coins than expected asks; Keep adding marks nothing; Finish with 1 marks it ready with the count 1: " + JSON.stringify(D.d3),
     D.d3.partial === null && D.d3.title === "Fewer coins than expected" && /You have 1 of 3 coins saved/.test(D.d3.body) &&
     JSON.stringify(D.d3.btns) === JSON.stringify(["Keep adding", "Finish with 1"]) && D.d3.keepStatus === SET_STATUS.DRAFT &&
-    D.d3.after.status === SET_STATUS.COMPLETE && D.d3.after.expected === 1 && D.d3.after.confirmed === 1 && D.d3.after.view === "view-dashboard");
+    D.d3.after.status === SET_STATUS.COMPLETE && D.d3.after.expected === 1 && D.d3.after.confirmed === 1 && D.d3.after.view === "view-setfinish"); // Stage 2: Done opens the Finish screen
   ok("D4 Done with the count met marks it ready directly: " + JSON.stringify(D.d4),
     !D.d4.guard && D.d4.status === SET_STATUS.COMPLETE && D.d4.count === 3);
 

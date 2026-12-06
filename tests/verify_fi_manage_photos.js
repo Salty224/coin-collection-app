@@ -89,6 +89,76 @@ const FLOW = () => {
 const KNOWN = [
 ];
 
+// (Set build Stage 2, S2-1a) A second flow: Manage Photos on a Set DRAFT.
+// One Save with a new Other photo, a changed label and a removal: the pick is
+// uploaded to Staging/{id}/, set.json is written ONCE (the pick added, the
+// removed photo taken off, the label changed), then the removed photo's file
+// is deleted. Every write request in turn fails, or lands with its answer
+// lost; then Save again.
+const DRAFT_FLOW = () => {
+  const ID = "AY-00810";
+  const tagged = (tag, size) => { const a = new Uint8Array(size); for (let i = 0; i < size; i++) a[i] = (tag.charCodeAt(i % tag.length) * 13 + i) & 255;
+    const b = new Blob([a], { type: "image/jpeg" }); b.__fiTag = tag; return b; };
+  window.__flow = {
+    sheets: ["All"],
+    jsonDropKeys: ["createdDate", "updatedDate", "lastSaved", "savedAt", "updatedAt", "modifiedDate"],
+    async setup() {
+      const mock = createMockGraphClient({ workbookColumns: { "All::CollectionID": ["AY-00500"] }, sheets: { All: [["CollectionID"], ["AY-00500"]] } });
+      const folder = setDraftFolder(ID);
+      mock._store.set(folder + "/" + ID + "_set_front.jpg", { kind: "bytes", value: tagged("wsf", 300) });
+      mock._store.set(folder + "/" + ID + "_coa_01.jpg", { kind: "bytes", value: tagged("coa1", 310) });
+      mock._store.set(folder + "/set.json", { kind: "json", value: { type: "set", version: 1, collectionID: ID, setName: "2010 Mint Set",
+        status: SET_STATUS.DRAFT, trackIndividually: true, children: [], subGroups: [], dismissedGaps: [],
+        photos: [{ type: "subgroup_obverse", subGroupId: DEFAULT_SUBGROUP_ID, filename: ID + "_set_front.jpg", caption: "" },
+                 { type: "coa", subGroupId: "", filename: ID + "_coa_01.jpg", caption: "" }] } });
+      __setGraphClientForTest(mock);
+      __setAddCoinWriteEnabledForTest(true); __setDocketWriteEnabledForTest(false);
+      __resetSheetHeaderMapsForTest(); __resetAllHeaderMapForTest();
+      delete galleryStore[ID];
+      const draft = JSON.parse(JSON.stringify(mock._store.get(folder + "/set.json").value));
+      const ctx = { id: ID, name: draft.setName, meta: ID, kind: "set", draft, backTo: () => {} };
+      openManagePhotos(ctx);
+      await loadSetDraftPhotosForManage(ctx);
+      const list = galleryFor(ID);
+      const oth = tagged("newoth", 400);
+      addGalleryEntryAndCommit(ID, { type: "other", blob: oth, url: URL.createObjectURL(oth), caption: "loose" }, null);
+      list.find(e => e.storedFilename === ID + "_set_front.jpg").caption = "front view";
+      list.find(e => e.storedFilename === ID + "_coa_01.jpg").pendingRemove = true;
+      if (pendingPhotoCount(ID) !== 2 || unsavedPhotoLabelCount(ID) !== 1) throw new Error("flow setup: the picks are not pending");
+      return mock;
+    },
+    async run() {
+      const res = await saveSetDraftPhotos(ID, null);
+      window.__fiLastText = res.message;
+      // A file Save says it could not delete is a said leftover, not "saved".
+      return { said: res.ok && !/Could not delete/.test(res.message) ? "saved" : "failed", text: res.message };
+    },
+    async retry() {
+      if (pendingPhotoCount(ID) || unsavedPhotoLabelCount(ID)) await this.run();
+      // A file the message named as not deleted: Ray deletes it by hand.
+      const m = /Could not delete from Staging: ([^(]+) \(/.exec(window.__fiLastText || "");
+      if (m) for (const f of m[1].split(",").map(x => x.trim()).filter(Boolean)) await graph().deleteItem(setDraftFolder(ID) + "/" + f).catch(() => {});
+    },
+    async picksLost(mock) {
+      const lost = [];
+      const folder = setDraftFolder(ID);
+      const d = mock._store.get(folder + "/set.json").value;
+      const list = galleryFor(ID);
+      const inDraft = (tag) => (d.photos || []).some(p => { const e = mock._store.get(folder + "/" + p.filename); return e && e.value && e.value.__fiTag === tag; });
+      if (!inDraft("newoth") && !list.some(e => e.pendingSave && e.blob && e.blob.__fiTag === "newoth")) lost.push("the new photo is neither pending nor in the draft");
+      const sf = (d.photos || []).find(p => p.filename === ID + "_set_front.jpg");
+      const sfe = list.find(e => e.storedFilename === ID + "_set_front.jpg");
+      if (!(sf && sf.caption === "front view") && !(sfe && photoLabelUnsaved(sfe))) lost.push("the label change is neither pending nor saved");
+      if (!mock._store.has(folder + "/" + ID + "_set_front.jpg")) lost.push("the Whole set photo's file was deleted");
+      const coaListed = (d.photos || []).some(p => p.filename === ID + "_coa_01.jpg");
+      if (coaListed && !mock._store.has(folder + "/" + ID + "_coa_01.jpg")) lost.push("set.json lists the COA but its file was deleted");
+      if (coaListed && !list.some(e => e.storedFilename === ID + "_coa_01.jpg" && e.pendingRemove)) lost.push("the removal is neither pending nor done");
+      return lost;
+    }
+  };
+};
+const KNOWN_SET_DRAFT = [];
+
 module.exports = defineSuite("fi-manage-photos", async ({ check, selfCheck, openApp, appReady, PHONE }) => {
   const ok = check; selfCheck(ok);
   const page = await openApp(PHONE);
@@ -96,5 +166,9 @@ module.exports = defineSuite("fi-manage-photos", async ({ check, selfCheck, open
   ok("clean run: saved, no violations, the retry changes nothing", r.cleanProblems.length === 0, r.cleanProblems);
   ok("the flow makes write requests to sweep (" + r.K + ": " + r.calls.join(" | ") + ")", r.K >= 6, r.calls);
   const k = assertKnown(ok, "fi-manage-photos", r, KNOWN);
+  const r2 = await sweepFlow(page, appReady, DRAFT_FLOW, {});
+  ok("Set draft: clean run saved, no violations, the retry changes nothing", r2.cleanProblems.length === 0, r2.cleanProblems);
+  ok("Set draft: the flow makes write requests to sweep (" + r2.K + ": " + r2.calls.join(" | ") + ")", r2.K >= 3, r2.calls);
+  assertKnown(ok, "fi-manage-photos (Set draft)", r2, KNOWN_SET_DRAFT);
   if (k.unexpected.length) console.log("UNEXPECTED:\n  " + k.unexpected.join("\n  "));
 }, module);

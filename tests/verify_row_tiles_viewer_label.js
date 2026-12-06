@@ -691,15 +691,21 @@ module.exports = defineSuite("row-tiles-viewer-label", async ({ ok, openApp, PHO
     await T.open("manageCoin");
     const owned = document.getElementById("managePhotosNote").textContent;
     openManagePhotos({ id: "AY-00888", name: "Set in progress", meta: "AY-00888", kind: "set", draft: {}, backTo: () => {} });
+    const setDraft = document.getElementById("managePhotosNote").textContent;
+    // (Set build Stage 2, S2-1a) A Set draft's photos now save to Staging;
+    // any other record not on All still keeps them for the session.
+    openManagePhotos({ id: "AY-00889", name: "Not on All", meta: "AY-00889", kind: "coin", backTo: () => {} });
     const draft = document.getElementById("managePhotosNote").textContent;
     const html = document.documentElement.innerHTML;
-    return { owned, draft, stale: /Photos are held for this session only — no OneDrive write happens yet/.test(html) };
+    return { owned, draft, setDraft, stale: /Photos are held for this session only — no OneDrive write happens yet/.test(html) };
   });
   // Photos wait for Save (Oct 2026): one Save for photos and labels.
   ok(/save to OneDrive when you tap Save/.test(F3.owned) && !/as you add/.test(F3.owned) && !/no OneDrive write/.test(F3.owned),
     "F3a an owned record's footer says photos and labels save to OneDrive when you tap Save: " + JSON.stringify(F3.owned));
   ok(/isn't on the All sheet yet/.test(F3.draft) && /session only/.test(F3.draft),
     "F3b a record not on the All sheet yet says its photos are kept for this session only: " + JSON.stringify(F3.draft));
+  ok(/save to the Set's draft in Staging when you tap Save/.test(F3.setDraft) && !/session only/.test(F3.setDraft),
+    "F3d a Set draft says its photos and labels save to its draft in Staging at Save (S2-1a): " + JSON.stringify(F3.setDraft));
   ok(!F3.stale, "F3c the old \"no OneDrive write happens yet\" footer is gone from the page");
 
   await page.evaluate(() => {
