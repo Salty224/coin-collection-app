@@ -87,7 +87,13 @@ module.exports = defineSuite("set-finish", async ({ check, selfCheck, openApp, P
     obs.observe(q("#setFinishStepLine"), { childList: true, characterData: true, subtree: true });
     let during = null;
     const origMove = mock.moveItem;
-    mock.moveItem = (...a) => { if (!during) during = { btnOff: q("#setFinishBtn").disabled, locked: editSaveInFlight }; return origMove(...a); };
+    // (TEST 2 F-9) The button's look before the run, and during it: greyed,
+    // "Adding…", the spinning coin and the keep-open line shown.
+    const shown = (sel) => q(sel).style.display !== "none" && !!q(sel).offsetParent;
+    out.before = { bg: getComputedStyle(q("#setFinishBtn")).backgroundColor, text: q("#setFinishBtn").textContent, disc: shown("#setFinishDisc"), keep: shown("#setFinishKeepOpen") };
+    mock.moveItem = (...a) => { if (!during) during = { btnOff: q("#setFinishBtn").disabled, locked: editSaveInFlight,
+      bg: getComputedStyle(q("#setFinishBtn")).backgroundColor, text: q("#setFinishBtn").textContent,
+      disc: shown("#setFinishDisc"), spin: getComputedStyle(q("#setFinishDisc")).animationName, keep: shown("#setFinishKeepOpen"), keepText: q("#setFinishKeepOpen").textContent }; return origMove(...a); };
     q("#setFinishBtn").click();
     const end = Date.now() + 20000;
     while (Date.now() < end && !/Done\.|Stopped\./.test(q("#setFinishStepLine").textContent)) await new Promise(r => setTimeout(r, 30));
@@ -95,6 +101,7 @@ module.exports = defineSuite("set-finish", async ({ check, selfCheck, openApp, P
     out.steps = steps; out.during = during;
     out.result = q("#setFinishResult").textContent;
     out.btnHidden = q("#setFinishBtn").style.display === "none";
+    out.after = { text: q("#setFinishBtn").textContent, disc: shown("#setFinishDisc"), keep: shown("#setFinishKeepOpen") };
     out.locked = editSaveInFlight;
     out.bStorage = __sf.rows(mock, id + "-B")[0].o.StorageLocation;
     out.aStorage = __sf.rows(mock, id + "-A")[0].o.StorageLocation;
@@ -113,10 +120,16 @@ module.exports = defineSuite("set-finish", async ({ check, selfCheck, openApp, P
       "Filing the research note…", "Done."]));
   ok("FS-1e while Finish runs the button is off and the screen is locked; after, unlocked and the button gone: " + J({ d: S.during, h: S.btnHidden, l: S.locked }),
     S.during && S.during.btnOff && S.during.locked && S.btnHidden && !S.locked);
+  ok("FS-1i (TEST 2 F-9) while it runs the button reads \"Adding…\" and is greyed (not the gold of before), with the spinning coin and \"Keep this screen open until it's done.\"; after, all three are gone: " + J({ b: S.before, d: S.during, a: S.after }),
+    S.before.text === "Add set to collection" && !S.before.disc && !S.before.keep &&
+    S.during && S.during.text === "Adding…" && S.during.bg !== S.before.bg && S.during.disc && S.during.spin === "splashSpin" &&
+    S.during.keep && S.during.keepText === "Keep this screen open until it's done." &&
+    S.after.text === "Add set to collection" && !S.after.disc && !S.after.keep);
   ok("FS-1f the coin storage changed on the screen is what -B's row holds; -A keeps the parent's: " + J([S.aStorage, S.bStorage]),
     S.aStorage === "Safe" && S.bStorage === "Drawer 2");
-  ok("FS-1g the result lists every row with its sheet row, the links, the moves and the research note: " + J(S.result),
-    /AY-00770 is finished\./.test(S.result) && /AY-00770: All row 3/.test(S.result) && /AY-00770-A: All row 4/.test(S.result) &&
+  // (TEST 2 F-10) One short line, the full list behind "Show details".
+  ok("FS-1g the result is one short line (rows, files moved, photos, receipt) and the details list every row with its sheet row, the links, the moves and the research note: " + J(S.result),
+    /^AY-00770 is in your collection: 3 rows on All, \d+ files moved, \d+ photos, 1 receipt\.Show details/.test(S.result) && /AY-00770: All row 3/.test(S.result) && /AY-00770-A: All row 4/.test(S.result) &&
     /AY-00770-B: All row 5/.test(S.result) && /AY-00770-B linked to AY-00770/.test(S.result) && /Moved AY-00770_set_front\.jpg/.test(S.result) &&
     /Receipts row for AY-00770/.test(S.result) && /GSID missing on DB_Sets S-2015-CM-01/.test(S.result));
   ok("FS-1h after Finish the screen leaves at once (nothing unsaved): " + J(S.leaveAfter), S.leaveAfter === true);
@@ -381,7 +394,7 @@ module.exports = defineSuite("set-finish", async ({ check, selfCheck, openApp, P
       counts: ["AY-00770", "AY-00770-A", "AY-00770-B"].map(x => __sf.rows(mock, x).length) };
   });
   ok("FS-14 a key write no read shows yet stops with \"not showing yet\"; Finish again while it lags claims no second row; later it completes: " + J(F14),
-    !F14.first.ok && /isn't showing them yet/i.test(F14.first.msg || "") && /Tap Finish set again/.test(F14.first.msg || "") && !F14.again.ok && F14.whileLag === 1 && F14.after && J(F14.counts) === J([1, 1, 1]));
+    !F14.first.ok && /isn't showing them yet/i.test(F14.first.msg || "") && /Tap Add set to collection again/.test(F14.first.msg || "") && !F14.again.ok && F14.whileLag === 1 && F14.after && J(F14.counts) === J([1, 1, 1]));
 
   // ---------- FS-15: not tracked ----------
   await fixture({ notTracked: true, extraFiles: [["AY-00770_sg1_front.jpg", "sg1f"]],
@@ -444,7 +457,7 @@ module.exports = defineSuite("set-finish", async ({ check, selfCheck, openApp, P
     }, prep);
     ok(label + ": " + J(R), pred(R));
   };
-  await reject({}, "progress", "FS-17a Reject refused when set.json names a Finish row; nothing deleted", R => !R.ok && /Finish/.test(R.message) && R.left === 8);
+  await reject({}, "progress", "FS-17a Reject refused when set.json names a Finish row; nothing deleted", R => !R.ok && /from Add set to collection/.test(R.message) && R.left === 8);
   await reject({ existingRows: [{ CollectionID: "AY-00770-A", Denomination: "$1" }] }, null, "FS-17b Reject refused when a coin is on All; nothing deleted",
     R => !R.ok && /AY-00770-A is on the All sheet/.test(R.message) && R.left === 8);
   await reject({}, "keys", "FS-17c Reject refused when this session sent a coin's keys", R => !R.ok && /AY-00770-B's row was written/.test(R.message) && R.left === 8);
@@ -478,6 +491,19 @@ module.exports = defineSuite("set-finish", async ({ check, selfCheck, openApp, P
   await research({ gsid: "G-123", draftPatch: { setId: "15C3", dbSetsMatch: null } },
     "FS-18c no SetID (a product code is never a SetID) and an unmatched product code: one entry naming both",
     R => R.ok && R.n === 1 && /no SetID written/.test(R.desc) && /product code 15C3 is on no DB_Sets row/.test(R.desc));
+  // (TEST 2 F-17) A draft saved with no GSID and the "pending" line takes the
+  // DB_Sets row's GSID at Add set to collection; no research entry.
+  const PENDING = await page.evaluate(() => SET_GSID_PENDING_LINE);
+  await fixture({ gsid: "G-123", draftPatch: { gsid: "", researchNote: PENDING } });
+  const GS = await page.evaluate(async () => {
+    const mock = __sf.setup();
+    const before = FAKE_NEEDS_QUEUE.length;
+    const res = await finishSetDraft(__sf.ID, { finish: "Various" });
+    const d = mock._store.get(setDraftFolder(__sf.ID) + "/set.json").value;
+    return { ok: res.ok, gsid: d.gsid, note: d.researchNote, n: FAKE_NEEDS_QUEUE.slice(before).filter(e => e.kind === "set-research").length };
+  });
+  ok("FS-18d (TEST 2 F-17) a draft with no GSID takes the DB_Sets row's GSID into set.json and drops the pending line; no research entry: " + J(GS),
+    GS.ok && GS.gsid === "G-123" && GS.note.indexOf(PENDING) === -1 && GS.n === 0);
   await fixture({ gsid: "G-123", draftPatch: { setId: "15C3", dbSetsMatch: null } });
   const NS = await page.evaluate(async () => {
     const mock = __sf.setup();
@@ -505,15 +531,16 @@ module.exports = defineSuite("set-finish", async ({ check, selfCheck, openApp, P
     const row2 = find("#docketStagingContainer");
     out.half = row2 ? row2.textContent : ""; out.halfBtns = row2 ? [...row2.querySelectorAll("button")].map(b => b.textContent) : [];
     // Finish set opens the screen.
-    [...row2.querySelectorAll("button")].find(b => b.textContent === "Finish set").click();
+    [...row2.querySelectorAll("button")].find(b => b.textContent === "Add set to collection").click();
     const end = Date.now() + 5000;
     while (Date.now() < end && document.querySelector(".view.active").id !== "view-setfinish") await new Promise(r => setTimeout(r, 20));
     out.opened = document.querySelector(".view.active").id;
     navigateNow("dashboard");
     return out;
   });
-  ok("FS-19a a ready Set is in Staging with Finish set, Edit and Reject, and not in Research: " + J(D),
-    D.inStaging && !D.inResearch && J(D.btns) === J(["Finish set", "Edit", "Reject"]) && /Ready to finish · 2 coins/.test(D.note));
-  ok("FS-19b a half-finished Set says how far it got and offers Finish set only; Finish set opens the Finish screen: " + J({ h: D.half, b: D.halfBtns, o: D.opened }),
-    /Finish stopped after 1 of 3 rows/.test(D.half) && J(D.halfBtns) === J(["Finish set"]) && D.opened === "view-setfinish");
+  // (TEST 2 F-18) The action is "Add set to collection".
+  ok("FS-19a a ready Set is in Staging with Add set to collection, Edit and Reject, and not in Research: " + J(D),
+    D.inStaging && !D.inResearch && J(D.btns) === J(["Add set to collection", "Edit", "Reject"]) && /Ready to add to the collection · 2 coins/.test(D.note));
+  ok("FS-19b a half-added Set says how far it got and offers Add set to collection only, which opens its screen: " + J({ h: D.half, b: D.halfBtns, o: D.opened }),
+    /Stopped after 1 of 3 rows — Add set to collection carries on/.test(D.half) && J(D.halfBtns) === J(["Add set to collection"]) && D.opened === "view-setfinish");
 }, module);

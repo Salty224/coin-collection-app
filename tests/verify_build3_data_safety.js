@@ -408,6 +408,9 @@ module.exports = defineSuite("build3-data-safety", async ({ check, selfCheck, op
     __setGraphClientForTest(mock); __setAddCoinWriteEnabledForTest(true);
     __resetSheetHeaderMapsForTest();
     const toasts = []; const prevToast = window.showToast; window.showToast = (m) => toasts.push(String(m));
+    // (TEST 2 F-15) A not-tracked Reserve says "Reserved …" in its offer dialog.
+    const prevWG = window.showWriteGuard;
+    window.showWriteGuard = (o, ...rest) => { if (o && /^Saved AY-/.test(o.title || "")) toasts.push(String(o.bodyHtml || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()); return prevWG(o, ...rest); };
     try {
       navigate("addset");
       document.getElementById("addSetName").value = "Proof Set";
@@ -421,6 +424,7 @@ module.exports = defineSuite("build3-data-safety", async ({ check, selfCheck, op
       add("ogp_reverse", "ogpb");
       add("coa", "coa1", { caption: "Certificate" });
       await startSetCapture();
+      document.getElementById("writeGuardOverlay").classList.add("hidden"); document.getElementById("writeGuardBtns").innerHTML = ""; // the F-15 offer
       const base = writePaths().stagingBase, P = writePaths();
       const files = [...mock._store.keys()].filter(k => k.indexOf(base + "/AY-00501/") === 0).map(k => k.slice((base + "/AY-00501/").length)).sort();
       const draft = mock._store.get(base + "/AY-00501/set.json").value;
@@ -433,14 +437,14 @@ module.exports = defineSuite("build3-data-safety", async ({ check, selfCheck, op
       const rows = mock._grids.Photos.slice(1).filter(r => r[1]).map(r => r[2] + ":" + r[4] + (r[5] ? ":" + r[5] : "")).sort();
       const after = mock._store.get(base + "/AY-00501/set.json").value;
       return { toast: toasts.join(" / "), files, photos: draft.photos, log, moved, rows, movedFlag: after.filesMovedOnPromotion };
-    } finally { window.showToast = prevToast; }
+    } finally { window.showToast = prevToast; window.showWriteGuard = prevWG; }
   });
   ok("S1 Add Set's start saves every photo of its photo section, set.json lists them, the toast counts 5 files: " + JSON.stringify({ files: S.files, toast: S.toast }),
     JSON.stringify(S.files) === JSON.stringify(["AY-00501_coa_01.jpg", "AY-00501_ogp_back.jpg", "AY-00501_ogp_front.jpg", "AY-00501_set_back.jpg", "AY-00501_set_front.jpg", "set.json"]) &&
     JSON.stringify(S.photos.map(p => p.type + ":" + p.filename + ":" + p.subGroupId)) === JSON.stringify([
       "subgroup_obverse:AY-00501_set_front.jpg:" + "__default__", "subgroup_reverse:AY-00501_set_back.jpg:__default__",
       "ogp_obverse:AY-00501_ogp_front.jpg:", "ogp_reverse:AY-00501_ogp_back.jpg:", "coa:AY-00501_coa_01.jpg:"]) &&
-    /^Reserved AY-00501 — set saved \(not tracked coin-by-coin\), with 5 files\.$/.test(S.toast));
+    /^Reserved AY-00501 — set saved \(not tracked coin-by-coin\), with 5 files\. Add it to your collection now\?/.test(S.toast));
   ok("S2 a promotion moves them to CoinPhotos and writes a Photos row for each (with the COA's label): " + JSON.stringify({ moved: S.moved, rows: S.rows }),
     JSON.stringify(S.moved) === JSON.stringify(["AY-00501_coa_01.jpg", "AY-00501_ogp_back.jpg", "AY-00501_ogp_front.jpg", "AY-00501_set_back.jpg", "AY-00501_set_front.jpg"]) &&
     S.rows.length === 5 && S.rows.some(r => /^COA:AY-00501_coa_01\.jpg:Certificate$/.test(r)) && S.movedFlag === true);

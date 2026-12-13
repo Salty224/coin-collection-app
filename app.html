@@ -143,6 +143,14 @@
   .save-btn.set-step-secondary { background: var(--bg-elevated); color: var(--gold-bright); border: 1px solid var(--case-border); margin-top: 10px; }
   .save-btn.set-step-first { margin-top: 0; }
   .set-finish-step { margin-top: 10px; font-size: 14px; font-weight: 600; min-height: 1.4em; }
+  /* (TEST 2 F-9) A disabled Add set to collection is visibly off: grey, not gold. */
+  #setFinishBtn:disabled { background: var(--bg-elevated); color: var(--text-muted); border: 1px solid var(--case-border); cursor: default; }
+  .set-finish-progress { display: flex; align-items: center; gap: 10px; }
+  .set-finish-progress .set-finish-step { flex: 1; }
+  .set-finish-disc { font-size: 26px; margin-top: 10px; display: inline-block; animation: splashSpin 1.6s linear infinite; }
+  .set-finish-keepopen { margin-top: 4px; font-size: 13px; color: var(--text-muted); }
+  .set-finish-result details { margin-top: 8px; }
+  .set-finish-result summary { cursor: pointer; color: var(--gold-bright); font-size: 13px; }
   .set-finish-block { margin-top: 6px; font-size: 13px; color: var(--danger, #b3261e); }
   .set-finish-warn { margin-top: 6px; font-size: 13px; color: var(--text-muted); }
   .set-finish-result ul { margin: 8px 0 0; padding-left: 18px; font-size: 13px; }
@@ -4695,7 +4703,7 @@
           <div class="save-clean-hint" id="stagingEditSaveHint">No changes to save.</div>
           <div id="setChildActions">
             <button type="button" class="save-btn" id="setChildSaveBtn">Save coin</button>
-            <button type="button" class="save-btn" id="setChildDoneBtn" style="background:var(--bg-elevated); color:var(--gold-bright); border:1px solid var(--case-border); margin-top:10px;">Done — the Set is ready to finish</button>
+            <button type="button" class="save-btn" id="setChildDoneBtn" style="background:var(--bg-elevated); color:var(--gold-bright); border:1px solid var(--case-border); margin-top:10px;">Done — add set to collection</button>
             <button type="button" class="save-btn" id="setChildPauseBtn" style="background:none; color:var(--text-muted); border:none; margin-top:4px;">Pause — finish this coin later</button>
           </div>
           <div class="placeholder-note" id="addCoinMockNote">Layout preview only — no OneDrive write happens yet; Staging/CollectionID reservation is simulated in-memory for this mockup.</div>
@@ -5207,7 +5215,7 @@
         </div>
 
         <div id="addSetSubGroupPickerRow" style="display:none;">
-          <label for="addSetChildSubGroup">Sub-group for this coin</label>
+          <label for="addSetChildSubGroup">Subset for this coin</label>
           <select id="addSetChildSubGroup"></select>
         </div>
 
@@ -5219,7 +5227,7 @@
         <p class="placeholder-note" id="addSetChildNextNote" style="margin-top:10px;"></p>
 
         <button class="save-btn" id="addSetChildSaveBtn">Add coin</button>
-        <button type="button" class="save-btn set-step-secondary" id="addSetChildDoneBtn">Done — ready to finish</button>
+        <button type="button" class="save-btn set-step-secondary" id="addSetChildDoneBtn">Done — add set to collection</button>
         <button type="button" class="save-btn" id="addSetChildPauseBtn" style="background:none; color:var(--text-muted); border:none; margin-top:4px;">Leave for now — the Set stays a Draft</button>
         <p class="placeholder-note" id="addSetChildNote"></p>
       </section>
@@ -5242,14 +5250,20 @@
            coin's, then the files and Photos / Receipts rows
            (finishSetDraft). The step line says what is being written. -->
       <section class="view" id="view-setfinish">
-        <h2 class="display" style="margin-top:0;">Finish set</h2>
+        <h2 class="display" style="margin-top:0;">Add set to collection</h2>
         <p style="margin-top:0; font-size:13px; color:var(--text-muted);">
           Writes the Set's row and each coin's row to the All sheet, links each coin to the Set,
           then moves the files out of Staging and writes their Photos and Receipts rows.
         </p>
         <div id="setFinishBody"></div>
-        <button type="button" class="save-btn" id="setFinishBtn" style="margin-top:12px;">Finish set</button>
-        <div id="setFinishStepLine" class="set-finish-step" role="status" aria-live="polite"></div>
+        <button type="button" class="save-btn" id="setFinishBtn" style="margin-top:12px;">Add set to collection</button>
+        <!-- (TEST 2 F-9) While it runs: a spinning coin beside the step line,
+             the button greyed and reading "Adding…", and a keep-open line. -->
+        <div class="set-finish-progress">
+          <span class="set-finish-disc" id="setFinishDisc" aria-hidden="true" style="display:none;">🪙</span>
+          <div id="setFinishStepLine" class="set-finish-step" role="status" aria-live="polite"></div>
+        </div>
+        <div id="setFinishKeepOpen" class="set-finish-keepopen" style="display:none;">Keep this screen open until it's done.</div>
         <div id="setFinishResult"></div>
       </section>
 
@@ -5413,7 +5427,7 @@
        compact line regardless of how many sub-groups exist. -->
   <div class="photo-adjust-overlay hidden" id="subGroupPhotoOverlay">
     <div class="photo-adjust-panel" style="max-width:360px;">
-      <div class="photo-adjust-title" id="subGroupPhotoTitle">Sub-group photos</div>
+      <div class="photo-adjust-title" id="subGroupPhotoTitle">Subset photos</div>
       <p style="font-size:12px; color:var(--text-muted); margin:0 0 12px;">
         The sealed group as a whole — not the individual coins inside it.
       </p>
@@ -14416,9 +14430,30 @@
   // Builds the initial Draft record from Step-1 basics. GSID is empty by
   // definition (pending, Q9) and the ResearchNote spells out what's still
   // unresolved, same shape as the NGC/PCGS research-queue notes.
+  // (TEST 2 F-17) The GSID comes from the matched DB_Sets row when it has
+  // one; "GSID pending" is said only when it does not.
+  const SET_GSID_PENDING_LINE = "GSID pending — new release";
+  function setDraftGsidOf(match) {
+    return match && match.gsid != null ? String(match.gsid).trim() : "";
+  }
+  // Brings a draft's gsid and research note in line with its DB_Sets match
+  // (the live row by SetID first, else the match stored at Step 1). Returns
+  // true when anything changed. Never blanks a GSID the draft already has.
+  function refreshSetDraftGsid(draft, liveDbSet) {
+    if (!draft) return false;
+    const gsid = setDraftGsidOf(liveDbSet) || setDraftGsidOf(draft.dbSetsMatch);
+    let changed = false;
+    if (gsid && String(draft.gsid || "").trim() !== gsid) { draft.gsid = gsid; changed = true; }
+    if (String(draft.gsid || "").trim() && typeof draft.researchNote === "string" && draft.researchNote.indexOf(SET_GSID_PENDING_LINE) !== -1) {
+      draft.researchNote = draft.researchNote.split("\n").filter(l => l !== SET_GSID_PENDING_LINE).join("\n");
+      changed = true;
+    }
+    return changed;
+  }
   function buildSetDraft(collectionId, step1) {
     const trackIndividually = step1.trackIndividually !== false; // default true (both real call sites always pass it explicitly)
-    const researchLines = ["GSID pending — new release"];
+    const gsid = setDraftGsidOf(step1.dbSetsMatch);
+    const researchLines = gsid ? [] : [SET_GSID_PENDING_LINE];
     // A checklist deep-link carries a known intended SetID (and Lineage/year)
     // from DB_Sets, so the SetID is NOT unconfirmed in that case.
     if (step1.checklistSetId) {
@@ -14476,7 +14511,7 @@
       vendor: step1.vendor || "",
       storageLocation: step1.storageLocation || "",
       container: step1.container || "",
-      gsid: "",                                    // empty = pending everywhere (Q9)
+      gsid: gsid,                                  // from the DB_Sets match; empty = pending (Q9, TEST 2 F-17)
       researchNote: researchLines.join("\n"),
       wholeSetPhoto: step1.wholeSetPhoto || "",
       // (B-1) Every other photo of the Set's photo section, saved at the
@@ -16202,11 +16237,15 @@
     };
   }
 
+  // (TEST 2 F-18) The action is "Add set to collection" on screen; the
+  // function names (finishSetDraft, setFinish*) stay as they are.
+  const SET_FINISH_BUTTON = "Add set to collection";
+  const SET_FINISH_BUTTON_RUNNING = "Adding…";
   function finishSetDraft(id, opts) {
     const key = String(id);
     const running = setFinishInFlight.get(key);
     if (running) return running.then(r => Object.assign({}, r, { coalesced: true }));
-    const p = withSaveTiming("Finish set " + id, () => finishSetDraftUnlocked(id, opts || {}));
+    const p = withSaveTiming("Add set to collection " + id, () => finishSetDraftUnlocked(id, opts || {}));
     setFinishInFlight.set(key, p);
     return p.finally(() => { setFinishInFlight.delete(key); });
   }
@@ -16214,7 +16253,7 @@
   // Promote's own wording says "Promote (or Force Add) … again"; here it is
   // Finish set that carries on.
   function finishSetWording(text) {
-    return String(text || "").replace(/Promote \(or Force Add\) \S+ again/g, "Tap Finish set again");
+    return String(text || "").replace(/Promote \(or Force Add\) \S+ again/g, "Tap Add set to collection again");
   }
   async function finishSetRowInStep(label, rowId, core) {
     try {
@@ -16245,6 +16284,7 @@
       // Ray's picks on the Finish screen: the parent's Finish (R5) and each
       // coin's storage (Q3), saved with the draft before the first row.
       if (opts.finish != null) draft.finish = String(opts.finish);
+      refreshSetDraftGsid(draft, setFinishDbSet(draft)); // (TEST 2 F-17) saved with the draft below
       if (opts.storage) (draft.children || []).forEach(c => {
         const st = opts.storage[c.collectionID];
         if (st) { c.storageLocation = String(st.storageLocation || ""); c.container = String(st.container || ""); }
@@ -16275,32 +16315,32 @@
       const record = async () => { await writeSetDraft(draft); };
       // 6. The parent, first.
       step("Writing the Set's row (" + id + ")…");
-      const pr = await finishSetRowInStep("Finish set " + id, id, { values: plan.parent.values, coinId: "", keys,
-        differsHint: "Fix the row or the Set's draft; Finish again then carries on." });
+      const pr = await finishSetRowInStep("Add set to collection " + id, id, { values: plan.parent.values, coinId: "", keys,
+        differsHint: "Fix the row or the Set's draft; Add set to collection again then carries on." });
       if (!pr.ok) return stop(pr.reason || "error", pr.message || "The Set's row was not written.", { stoppedAt: id });
       out.rows.push({ id, row: pr.rowNumber, adopted: !!pr.adopted, filled: pr.filled || [] });
       if (pr.setIdBlankOnRow) out.setIdBlankOnRow = pr.rowNumber;
       draft.finishProgress.rows[id] = pr.rowNumber;
-      try { await record(); } catch (e) { return stop("error", id + "'s row is on All (row " + pr.rowNumber + "), but recording it in set.json failed (" + saveFailureReason(e) + "). Finish again.", { stoppedAt: id }); }
+      try { await record(); } catch (e) { return stop("error", id + "'s row is on All (row " + pr.rowNumber + "), but recording it in set.json failed (" + saveFailureReason(e) + "). Tap Add set to collection again.", { stoppedAt: id }); }
       // 7. Each coin, -A, -B ..., then its link.
       for (let i = 0; i < plan.coins.length; i++) {
         const c = plan.coins[i], n = plan.coins.length;
         step("Writing coin " + (i + 1) + " of " + n + " (" + c.id + ")…");
-        const cr = await finishSetRowInStep("Finish set " + id + ": " + c.id, c.id, { values: c.values, coinId: c.coinId, keys,
-          differsHint: "Fix the row or the coin in the Set's draft; Finish again then carries on." });
+        const cr = await finishSetRowInStep("Add set to collection " + id + ": " + c.id, c.id, { values: c.values, coinId: c.coinId, keys,
+          differsHint: "Fix the row or the coin in the Set's draft; Add set to collection again then carries on." });
         if (!cr.ok) return stop(cr.reason || "error", cr.message || c.id + "'s row was not written.", { stoppedAt: c.id });
         out.rows.push({ id: c.id, row: cr.rowNumber, adopted: !!cr.adopted, filled: cr.filled || [] });
         draft.finishProgress.rows[c.id] = cr.rowNumber;
-        try { await record(); } catch (e) { return stop("error", c.id + "'s row is on All, but recording it in set.json failed (" + saveFailureReason(e) + "). Finish again.", { stoppedAt: c.id }); }
+        try { await record(); } catch (e) { return stop("error", c.id + "'s row is on All, but recording it in set.json failed (" + saveFailureReason(e) + "). Tap Add set to collection again.", { stoppedAt: c.id }); }
         step("Linking coin " + (i + 1) + " of " + n + " (" + c.id + ")…");
         if (!draft.finishProgress.linked[c.id]) {
           const lr = await applySetLinkageWrite(c.id, "", id);
           const already = !lr.ok && lr.reason === "conflict" && originSetCellEquals(lr.current, id);
           if (!lr.ok && !already) {
-            return stop("link", c.id + " was not linked to " + id + (lr.reason === "conflict" ? ": its OriginSetID is \"" + lr.current + "\"" : ": " + (lr.message || lr.reason)) + ". Finish again.", { stoppedAt: c.id });
+            return stop("link", c.id + " was not linked to " + id + (lr.reason === "conflict" ? ": its OriginSetID is \"" + lr.current + "\"" : ": " + (lr.message || lr.reason)) + ". Tap Add set to collection again.", { stoppedAt: c.id });
           }
           draft.finishProgress.linked[c.id] = true;
-          try { await record(); } catch (e) { return stop("error", c.id + " is linked, but recording it in set.json failed (" + saveFailureReason(e) + "). Finish again.", { stoppedAt: c.id }); }
+          try { await record(); } catch (e) { return stop("error", c.id + " is linked, but recording it in set.json failed (" + saveFailureReason(e) + "). Tap Add set to collection again.", { stoppedAt: c.id }); }
         }
         out.links.push(c.id);
         // Q5: a coin with no CoinID is written blank and flagged for Re-check.
@@ -16322,7 +16362,7 @@
       try { await record(); }
       catch (e) {
         draft.allRowWritten = false; draft.status = SET_STATUS.COMPLETE;
-        return stop("error", "Every row is on All, but marking " + id + " finished in set.json failed (" + saveFailureReason(e) + "). Finish again: it writes nothing twice.", { stoppedAt: "set.json" });
+        return stop("error", "Every row is on All, but marking " + id + " added in set.json failed (" + saveFailureReason(e) + "). Tap Add set to collection again: it writes nothing twice.", { stoppedAt: "set.json" });
       }
     } else {
       out.rows = Object.keys((draft.finishProgress && draft.finishProgress.rows) || {}).map(k => ({ id: k, row: draft.finishProgress.rows[k], adopted: true, filled: [] }));
@@ -16352,8 +16392,7 @@
     updateInProgressSetsBadge();
     out.ok = true;
     out.finished = !!(moved && moved.finished);
-    noteSaveOutcome("finished " + id + ": " + out.rows.length + " row" + (out.rows.length === 1 ? "" : "s") +
-      (out.finished ? "; every file moved and every row written" : "; photos not finished"));
+    noteSaveOutcome(setFinishSummaryText(out) + " " + setFinishResultLines(out).join("; "));
     return out;
   }
   // (Q16) What is still open for Copilot, worked out from what was written.
@@ -16472,7 +16511,11 @@
     ctx.running = true;
     const btn = document.getElementById("setFinishBtn");
     btn.disabled = true;
+    btn.textContent = SET_FINISH_BUTTON_RUNNING;
     const line = document.getElementById("setFinishStepLine");
+    const disc = document.getElementById("setFinishDisc"), keep = document.getElementById("setFinishKeepOpen");
+    disc.style.display = ""; keep.style.display = "";
+    document.getElementById("setFinishResult").innerHTML = "";
     let res;
     editSaveInFlight = true; // the screen cannot be left while Finish runs (guardLeaveEditScreen)
     document.body.classList.add("edit-save-locked");
@@ -16482,6 +16525,8 @@
       editSaveInFlight = false;
       document.body.classList.remove("edit-save-locked");
       ctx.running = false;
+      btn.textContent = SET_FINISH_BUTTON;
+      disc.style.display = "none"; keep.style.display = "none";
     }
     ctx.done = !!(res && res.ok);
     line.textContent = res && res.ok ? "Done." : "Stopped.";
@@ -16492,26 +16537,49 @@
     }
     renderSetFinishGaps();
   }
+  // (TEST 2 F-10) The result: one short line, the full list behind "Show
+  // details" (the save log keeps the full list too: setFinishResultLines).
+  function setFinishSummaryText(res) {
+    if (!res) return "";
+    const plural = (n, one, many) => n + " " + (n === 1 ? one : (many || one + "s"));
+    const moves = (res.moved && res.moved.moves) || [];
+    const rec = (res.moved && res.moved.records) || {};
+    const bits = [plural((res.rows || []).length, "row") + " on All",
+      plural(moves.filter(m => m.ok).length, "file") + " moved",
+      plural((rec.photos || []).length, "photo"),
+      plural(rec.receipt ? 1 : 0, "receipt")];
+    if (!res.ok) return "Stopped: " + (res.message || res.reason || "nothing after this point was written.");
+    if (!res.finished) return res.id + " is in your collection, but its photos are not finished: " + bits.join(", ") + ".";
+    return res.id + " is in your collection: " + bits.join(", ") + ".";
+  }
+  function setFinishResultLines(res) {
+    const out = [];
+    if (!res) return out;
+    (res.rows || []).forEach(r => { out.push(r.id + ": All row " + r.row + (r.adopted ? (r.filled && r.filled.length ? " (already there; filled " + r.filled.join(", ") + ")" : " (already there)") : "")); });
+    (res.links || []).forEach(c => { out.push(c + " linked to " + res.id); });
+    if (res.moved && res.moved.moves) res.moved.moves.forEach(m => { out.push((m.ok ? "Moved " : "Not moved: ") + String(m.dest || m.src || "").split("/").pop() + (m.ok ? "" : " — " + (m.reason || ""))); });
+    if (res.moved && res.moved.records) {
+      (res.moved.records.photos || []).forEach(p => { out.push("Photos row " + ((p && p.photoId) || "") + (p && p.row ? " (sheet row " + p.row + ")" : "")); });
+      if (res.moved.records.receipt) out.push("Receipts row for " + res.id);
+    }
+    if (res.moved && res.moved.unfinished) res.moved.unfinished.forEach(u => { out.push("Not finished: " + u.file + " — " + u.why + " (the app tries again at each launch; the Docket lists it)"); });
+    if (res.research) out.push("Docket research note for Copilot: " + res.research.join("; "));
+    if (res.researchFailed) out.push("The research note could not be saved to the Docket (" + res.researchFailed.join("; ") + "): tap Add set to collection again to file it.");
+    (res.warns || []).forEach(w => { out.push("Warning: " + w); });
+    return out;
+  }
   function renderSetFinishResult(res) {
     const el = document.getElementById("setFinishResult");
     const esc = escapeHtmlText;
     if (!res) { el.innerHTML = ""; return; }
     const li = (t) => '<li>' + esc(t) + '</li>';
     let html = '<div class="case set-finish-result" style="padding:12px; margin-top:10px;">';
-    html += '<div class="album-card-name">' + esc(res.ok ? (res.finished ? res.id + " is finished." : res.id + " is on All; its photos are not finished.") : "Finish stopped: nothing after this point was written.") + '</div><ul>';
-    (res.rows || []).forEach(r => { html += li(r.id + ": All row " + r.row + (r.adopted ? (r.filled && r.filled.length ? " (already there; filled " + r.filled.join(", ") + ")" : " (already there)") : "")); });
-    (res.links || []).forEach(c => { html += li(c + " linked to " + res.id); });
-    if (res.moved && res.moved.moves) res.moved.moves.forEach(m => { html += li((m.ok ? "Moved " : "Not moved: ") + String(m.dest || m.src || "").split("/").pop() + (m.ok ? "" : " — " + (m.reason || ""))); });
-    if (res.moved && res.moved.records) {
-      (res.moved.records.photos || []).forEach(p => { html += li("Photos row " + ((p && p.photoId) || "") + (p && p.row ? " (sheet row " + p.row + ")" : "")); });
-      if (res.moved.records.receipt) html += li("Receipts row for " + res.id);
-    }
-    if (res.moved && res.moved.unfinished) res.moved.unfinished.forEach(u => { html += li("Not finished: " + u.file + " — " + u.why + " (the app tries again at each launch; the Docket lists it)"); });
-    if (res.research) html += li("Docket research note for Copilot: " + res.research.join("; "));
-    if (res.researchFailed) html += li("The research note could not be saved to the Docket (" + res.researchFailed.join("; ") + "): Finish again files it.");
-    (res.warns || []).forEach(w => { html += li("Warning: " + w); });
-    if (!res.ok) html += li(res.message || res.reason || "Stopped.") + li("Tap Finish set again: it picks up where this stopped and writes nothing twice.");
-    html += '</ul></div>';
+    html += '<div class="album-card-name set-finish-summary">' + esc(setFinishSummaryText(res)) + '</div>';
+    if (!res.ok) html += '<p class="roll-card-meta set-finish-again">Tap Add set to collection again: it picks up where this stopped and writes nothing twice.</p>';
+    else if (!res.finished) html += '<p class="roll-card-meta">The app tries the photos again at each launch; the Docket lists it.</p>';
+    const lines = setFinishResultLines(res);
+    if (lines.length) html += '<details class="set-finish-details"><summary>Show details</summary><ul>' + lines.map(li).join("") + '</ul></details>';
+    html += '</div>';
     el.innerHTML = html;
   }
 
@@ -16537,7 +16605,7 @@
     const id = draft.collectionID;
     const ids = [id].concat((draft.children || []).map(c => c.collectionID));
     const rows = draft.finishProgress && draft.finishProgress.rows ? Object.keys(draft.finishProgress.rows) : [];
-    if (rows.length || draft.allRowWritten) return id + " has rows on All from Finish set (" + (rows.join(", ") || "all") + "): nothing was deleted. Finish it instead.";
+    if (rows.length || draft.allRowWritten) return id + " has rows on All from Add set to collection (" + (rows.join(", ") || "all") + "): nothing was deleted. Add it to the collection instead.";
     for (const x of ids) {
       const why = await rejectOnAllRefusal(x);
       if (why) return why;
@@ -22697,6 +22765,22 @@
       ${onDetach ? `<button type="button" class="set-child-detach" aria-label="Remove ${escapeHtmlText(child.id)} from this Set" title="Remove from this Set">✕</button>` : ""}
       <span class="chevron">›</span>
     `;
+    // (TEST 2 F-14) The coin's own Obverse (its Photos row) in place of the
+    // generic icon, as a circle in the same box (the Album cover's look).
+    const obverse = storedPhotoFilename(child, "obverse");
+    if (obverse) {
+      const iconEl = row.querySelector(".album-card-icon");
+      const paint = (url) => {
+        if (!url) return;
+        iconEl.classList.add("has-cover", "set-child-photo");
+        iconEl.style.backgroundImage = 'url("' + url + '")';
+        iconEl.setAttribute("role", "img");
+        iconEl.setAttribute("aria-label", "Obverse of " + child.id);
+      };
+      const cached = getCachedCoinPhotoUrl(obverse);
+      if (cached) paint(cached);
+      else ensureCoinPhotoFetch(obverse).then(paint).catch(() => { /* the icon stays */ });
+    }
     if (onDetach) {
       // The row itself is already a navigate-into-the-child click target,
       // so this MUST stop propagation or a detach tap would also navigate
@@ -26887,7 +26971,7 @@
       stagingRows.push({
         html: `<div class="wish-desc">${escapeHtmlText(d.setName || d.collectionID)}</div>` +
               `<div class="wish-notes docket-set-ready">${escapeHtmlText(d.collectionID)} · ` +
-              (n ? `Finish stopped after ${n} of ${total} rows — Finish set carries on` : `Ready to finish · ${coins} coin${coins === 1 ? "" : "s"}`) + `</div>`,
+              (n ? `Stopped after ${n} of ${total} rows — Add set to collection carries on` : `Ready to add to the collection · ${coins} coin${coins === 1 ? "" : "s"}`) + `</div>`,
         onFinishSet: () => openSetFinishScreen(d.collectionID),
         onEdit: n ? null : () => editReadySetDraft(d.collectionID),
         onReject: n ? null : () => rejectStagedSet(d.collectionID)
@@ -27138,7 +27222,7 @@
         row.style.cursor = r.onClick ? "pointer" : "default";
         const actions = (r.onRecheck || r.onDismiss || r.onPromote || r.onForceAdd || r.onEdit || r.onMarkPromoted || r.onRetry || r.onFinishSet || r.onReject)
           ? `<div class="docket-row-actions">` +
-              (r.onFinishSet ? `<button type="button" class="staging-btn promote docket-finishset">Finish set</button>` : "") +
+              (r.onFinishSet ? `<button type="button" class="staging-btn promote docket-finishset">Add set to collection</button>` : "") +
               (r.onRetry ? `<button type="button" class="staging-btn promote docket-retry">Try again</button>` : "") +
               (r.onMarkPromoted ? `<button type="button" class="staging-btn promote docket-markpromoted">Mark as promoted</button>` : "") +
               (r.onPromote ? `<button type="button" class="staging-btn promote docket-promote">Promote</button>` : "") +
@@ -32272,11 +32356,16 @@
   // (S2-1a, set build Stage 2) A Set DRAFT open on Manage Photos: its photos
   // wait for Save like a saved record's, and Save puts them in Staging/{id}/
   // and set.json `photos` (saveSetDraftPhotos), never a Photos row.
+  // (TEST 2 F-16) Add Set's Edit of a draft (resumeSetDraftAtStep1): its
+  // stored photos show in their slots and changes to them wait for Save
+  // changes, as on Manage Photos. The id being edited, else "".
+  let addSetResumeId = "";
   function setDraftPhotoTargetId(targetId) {
+    if (!targetId || !addCoinWriteEnabled() || photoCommitTargetId(targetId)) return null;
+    if (addSetResumeId && addSetResumeId === targetId && currentSetDraft && currentSetDraft.collectionID === targetId) return targetId;
     let ctx = null;
     try { ctx = managePhotosCtx; } catch (e) { return null; } // not declared yet (startup)
     if (!ctx || ctx.kind !== "set" || !ctx.draft || ctx.id !== targetId) return null;
-    if (!addCoinWriteEnabled() || photoCommitTargetId(targetId)) return null;
     return targetId;
   }
   // Photos that wait for Save on this record (a saved record, or a Set draft).
@@ -33186,6 +33275,15 @@
     try { draft = await readSetDraft(id); } catch (e) { showToast(writeUnavailableMessage(e)); return; }
     if (!draft || managePhotosCtx !== ctx) return;
     ctx.draft = draft;
+    const stored = addSetDraftStoredEntries(id, draft);
+    renderManagePhotos();
+    await fetchSetDraftStoredUrls(id, stored);
+    if (managePhotosCtx === ctx) renderManagePhotos();
+  }
+  // A Set draft's stored photos (set.json `photos`, and an old draft's
+  // wholeSetPhoto as its Package front) as gallery entries of `id`; an entry
+  // already there (a pending ✕ included) is kept. Returns the new entries.
+  function addSetDraftStoredEntries(id, draft) {
     const list = galleryFor(id);
     for (let i = list.length - 1; i >= 0; i--) if (list[i].setDraftStored && !list[i].pendingRemove) list.splice(i, 1);
     const stored = [];
@@ -33199,14 +33297,16 @@
     };
     if (draft.wholeSetPhoto) addStored("ogp_obverse", "", draft.wholeSetPhoto, "", true);
     (draft.photos || []).forEach(p => { if (p && p.filename && galleryTypeDef(p.type)) addStored(p.type, p.subGroupId || "", p.filename, p.caption || ""); });
-    renderManagePhotos();
-    await Promise.all(stored.map(async entry => {
+    return stored;
+  }
+  async function fetchSetDraftStoredUrls(id, entries) {
+    const list = galleryFor(id);
+    await Promise.all(entries.map(async entry => {
       try {
         const got = await fetchStagingFileUrl(setDraftFolder(id) + "/" + entry.storedFilename);
         if (got && list.indexOf(entry) !== -1) entry.url = got.url;
       } catch (e) { /* an icon tile; never dropped */ }
     }));
-    if (managePhotosCtx === ctx) renderManagePhotos();
   }
   // (S2-1a) Save on a Set draft's Manage Photos. Order: each new pick
   // uploaded to Staging/{id}/ (never over a file: uploadSetDraftFile), then
@@ -33214,12 +33314,14 @@
   // off, the labels changed, set.json written ONCE; only then are the files
   // set.json no longer names deleted from Staging (invariant 9's Staging-edit
   // ✕ after its confirm). A pick that fails to upload stays pending.
-  async function saveSetDraftPhotos(id, setProgress) {
+  async function saveSetDraftPhotos(id, setProgress, opts) {
+    // (TEST 2 F-16) Add Set's Save changes notes its own outcome (opts.noNote).
+    const noteOutcome = (t) => { if (!(opts && opts.noNote)) noteSaveOutcome(t); };
     const list = galleryFor(id);
     const adds = list.filter(e => e.pendingSave);
     const removes = list.filter(e => e.pendingRemove);
     const relabels = list.filter(e => e.setDraftStored && !e.pendingSave && !e.pendingRemove && photoLabelUnsaved(e));
-    if (!adds.length && !removes.length && !relabels.length) { noteSaveOutcome("nothing to save"); return { ok: true, message: "Nothing to save." }; }
+    if (!adds.length && !removes.length && !relabels.length) { noteOutcome("nothing to save"); return { ok: true, message: "Nothing to save." }; }
     const failed = [], uploaded = [];
     for (let i = 0; i < adds.length; i++) {
       const e = adds[i];
@@ -33245,7 +33347,7 @@
     try {
       draft = await readSetDraft(id);
       if (!draft) throw new Error("Set draft not found: " + id);
-      if (draft.allRowWritten) throw new Error(id + " is already on the All sheet (Finish set wrote it): change its photos in Edit Set");
+      if (draft.allRowWritten) throw new Error(id + " is already on the All sheet (Add set to collection wrote it): change its photos in Edit Set");
       draft.photos = (draft.photos || []).slice();
       const gone = new Set();
       const takeOff = (entry) => {
@@ -33291,13 +33393,13 @@
       if (removes.length) parts.push("took off " + removes.length);
       if (relabels.length) parts.push(relabels.length + " label" + (relabels.length === 1 ? "" : "s"));
       if (deleted.length) parts.push("deleted " + deleted.join(", "));
-      noteSaveOutcome((failed.length ? "partly saved: " : "") + parts.join("; ") + (failed.length ? "; not saved: " + failed.join("; ") : "") +
+      noteOutcome((failed.length ? "partly saved: " : "") + parts.join("; ") + (failed.length ? "; not saved: " + failed.join("; ") : "") +
         (notDeleted.length ? "; not deleted: " + notDeleted.join(", ") : ""));
       return { ok: !failed.length, message: (parts.length ? "Saved to " + id + "'s draft: " + parts.join("; ") + "." : "") +
         (failed.length ? " Not saved (still here, tap Save again): " + failed.join("; ") + "." : "") +
         (notDeleted.length ? " Could not delete from Staging: " + notDeleted.join(", ") + " (they do no harm)." : "") };
     } catch (err) {
-      noteSaveOutcome("failed (" + saveFailureReason(err) + ")");
+      noteOutcome("failed (" + saveFailureReason(err) + ")");
       return { ok: false, message: "Couldn't save " + id + "'s draft (" + saveFailureReason(err) + "). Nothing was taken off; the photos are still here — tap Save again." };
     }
   }
@@ -41804,7 +41906,9 @@
     const draftId = currentSetDraft ? currentSetDraft.collectionID : "";
     const unsavedPick = (e, id) => e && e.blob && !(e.setDraftSaved && (!id || e.setDraftSaved.id === id));
     c.photos = galleryFor(ADDSET_GALLERY_ID).filter(e => unsavedPick(e, draftId)).length +
-      (draftId ? galleryFor(draftId).filter(e => unsavedPick(e, draftId)).length : 0);
+      (draftId ? galleryFor(draftId).filter(e => unsavedPick(e, draftId)).length : 0) +
+      // (TEST 2 F-16) a ✕ or a label change on a stored photo of the draft being edited
+      (draftId && addSetResumeId === draftId ? galleryFor(draftId).filter(e => e.setDraftStored && !e.pendingSave && (e.pendingRemove || photoLabelUnsaved(e))).length : 0);
     if (addSetPhotoFiles.receipt) c.receipts = 1;
     else if (addSetReceiptBinder && !(currentSetDraft && currentSetDraft.receiptBinder)) c.receipts = 1;
     return c;
@@ -42131,6 +42235,7 @@
 
   function showAddSetStep1() {
     currentSetDraft = null;
+    addSetResumeId = ""; // (TEST 2 F-16)
     addSetUnfinishedStart = null; // (A16, Build 3) a fresh Add Set
     populateAddSetNameOptions(); // refresh in case live DB_Sets data finished loading since initAddSet()
     showAddSetStep1Main(); // always land on the main view, never a stale subview
@@ -42247,9 +42352,21 @@
 
     document.getElementById("addSetStartBtn").textContent = "Save changes";
     document.getElementById("addSetStep1Note").textContent =
-      "Resuming " + draft.collectionID + " — attach the missing whole-set photo below, then Save.";
+      "Editing " + draft.collectionID + " — its photos are below. Change what you need, then tap Save changes.";
 
     currentSetDraft = draft; // tells startSetCapture() to update this draft in place, not reserve a new ID
+    // (TEST 2 F-16) The draft's stored photos in their slots (a fresh view of
+    // set.json: anything left over from an earlier visit is dropped first);
+    // changes to them wait for Save changes (setDraftPhotoTargetId).
+    resetGalleryDraft(draft.collectionID);
+    addSetResumeId = draft.collectionID;
+    const storedEntries = addSetDraftStoredEntries(draft.collectionID, draft);
+    fetchSetDraftStoredUrls(draft.collectionID, storedEntries).then(() => {
+      if (currentSetDraft !== draft || addSetResumeId !== draft.collectionID) return;
+      renderAddSetDocs();
+      redrawAddSetDocsWidget();
+      (draft.subGroups || []).forEach(sg => updateSubGroupPhotoChip(sg.id));
+    });
     // A draft whose receipt is the paper copy in the binder says so (no
     // pick: saving again keeps it). A draft that already has a receipt file
     // hides the Binder button too.
@@ -42387,9 +42504,9 @@
     }));
     return out;
   }
-  async function uploadSetGalleryPhotos(collectionId, existing) {
+  async function uploadSetGalleryPhotos(collectionId, existing, opts) {
     const photos = (existing || []).slice();
-    const entries = addSetGalleryPhotosToSave(collectionId);
+    const entries = addSetGalleryPhotosToSave(opts && opts.tempOnly ? "" : collectionId);
     for (let i = 0; i < entries.length; i++) {
       const e = entries[i];
       const sameType = entries.slice(0, i).filter(x => x.type === e.type && (x.subGroupId || "") === (e.subGroupId || "")).length;
@@ -42453,7 +42570,10 @@
         // was picked, which would otherwise blank out an existing photo).
         const wholeName = (await uploadDraftPhoto(collectionId, "whole", "set.jpg")) || resumingDraft.wholeSetPhoto;
         const newReceipt = await uploadDraftPhoto(collectionId, "receipt", addSetReceiptStagingName(collectionId));
-        resumingDraft.photos = await uploadSetGalleryPhotos(collectionId, resumingDraft.photos); // B-1
+        // (TEST 2 F-16) Only picks made under the temp key upload here; the
+        // draft's own photos (adds, ✕, Replace, labels) are saved below by
+        // saveSetDraftPhotos, after the Step 1 fields.
+        resumingDraft.photos = await uploadSetGalleryPhotos(collectionId, resumingDraft.photos, { tempOnly: true }); // B-1
         // (S2-3) A new Package front replaces an old draft's set.jpg as the
         // front (the old file stays in Staging; it is no longer moved).
         const newFront = resumingDraft.photos.some(ph => ph.type === "ogp_obverse");
@@ -42466,6 +42586,7 @@
         // (Set build Q2 / Stage 1) The catalog link follows Step 1 as saved now.
         const matched = addSetMatchedDbSet();
         resumingDraft.dbSetsMatch = matched || null;
+        refreshSetDraftGsid(resumingDraft, null); // (TEST 2 F-17)
         resumingDraft.setId = realSetIdOf(setChecklistContext && setChecklistContext.setId) || realSetIdOf(matched && matched.setId) || "";
         if (resumingDraft.trackIndividually) resumingDraft.composition = addSetStartComposition();
         resumingDraft.year = yearValue;
@@ -42477,9 +42598,21 @@
         Object.assign(resumingDraft, readAddSetPurchaseStorage());
         await writeSetDraft(resumingDraft);
         currentSetDraft = resumingDraft;
-        noteSaveOutcome("saved " + collectionId + "'s Step 1" + setStartFilesLogText(resumingDraft));
+        const photoRes = await saveSetDraftPhotos(collectionId, null, { noNote: true });
+        try { const fresh = await readSetDraft(collectionId); if (fresh) { Object.assign(resumingDraft, fresh); } } catch (e) { /* the memory copy stands */ }
+        if (!photoRes.ok) {
+          // The fields are saved; the photo changes stay pending on screen.
+          noteSaveOutcome("saved " + collectionId + "'s Step 1; photos not all saved: " + photoRes.message);
+          note.textContent = "";
+          showToast("Saved " + collectionId + "'s details. " + photoRes.message);
+          renderAddSetDocs(); redrawAddSetDocsWidget();
+          return;
+        }
+        noteSaveOutcome("saved " + collectionId + "'s Step 1" + setStartFilesLogText(resumingDraft) +
+          (photoRes.message && photoRes.message !== "Nothing to save." ? "; photos: " + photoRes.message : ""));
         showToast("Saved.");
         markAddSetSaved();
+        addSetResumeId = "";
         if (resumingDraft.trackIndividually) {
           renderChildStep();
         } else {
@@ -42537,8 +42670,10 @@
         // Resolved July 18 ProjectPlan item: not tracked individually =
         // Step 2 is skipped entirely, the record is already Complete (see
         // buildSetDraft) the instant this write succeeds.
-        showToast("Reserved " + collectionId + " — set saved (not tracked coin-by-coin)" + setStartFilesText(draft) + ".");
-        navigate("dashboard");
+        // (TEST 2 F-15) Offer the next step instead of dropping to the
+        // Dashboard: Add set to collection now opens that screen; Later
+        // leaves it waiting on the Docket.
+        offerAddSetToCollectionNow(collectionId, "Reserved " + collectionId + " — set saved (not tracked coin-by-coin)" + setStartFilesText(draft) + ".");
       }
     } catch (e) {
       note.textContent = "";
@@ -42549,6 +42684,18 @@
           u.id + (u.firstWritten ? " (its draft is already in Staging)" : "") + "."
         : writeUnavailableMessage(e));
     }
+  }
+
+  function offerAddSetToCollectionNow(collectionId, savedText) {
+    showWriteGuard({
+      title: "Saved " + collectionId,
+      bodyHtml: "<p style=\"margin:0 0 10px;\">" + escapeHtmlText(savedText) + "</p>" +
+        "<p style=\"margin:0;\">Add it to your collection now? Later, it waits on the Docket (Staging) with Add set to collection.</p>",
+      buttons: [
+        { label: "Add set to collection now", primary: true, onClick: () => openSetFinishScreen(collectionId) },
+        { label: "Later", onClick: () => navigate("dashboard") }
+      ]
+    });
   }
 
   // (B-1) ", with 3 files" — every file the start put in Staging (the
@@ -42608,6 +42755,10 @@
     );
   }
 
+  // (TEST 2 F-8) At the expected count "Add coin" is hidden.
+  function setAtCountText(captured) {
+    return "All " + captured + " coin" + (captured === 1 ? " is" : "s are") + " saved — tap Done. To add another, raise the expected count and tap Update.";
+  }
   function renderChildStep() {
     const draft = currentSetDraft;
     document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
@@ -42639,7 +42790,7 @@
       else if (sub) sel.value = sub.name;
 
       if (allSubGroupsFull(draft)) {
-        progressEl.textContent = "You've captured " + captured + " coin" + (captured === 1 ? "" : "s") + " — add another, or tap Done?";
+        progressEl.textContent = setAtCountText(captured);
         adjustLabel.textContent = "";
         adjustInput.value = coinSubGroups(draft).reduce((s, g) => s + g.expectedCount, 0);
       } else {
@@ -42652,7 +42803,7 @@
       pickerRow.style.display = "none";
       const total = draft.expectedChildCount || 0;
       if (total > 0 && captured >= total) {
-        progressEl.textContent = "You've captured " + captured + " coin" + (captured === 1 ? "" : "s") + " — add another, or tap Done?";
+        progressEl.textContent = setAtCountText(captured);
       } else {
         progressEl.textContent = "Coin " + (captured + 1) + " of " + (total || "?");
       }
@@ -42744,11 +42895,13 @@
     const nextId = nextChildCollectionId(draft);
     const paused = draft.partialChild && (!draft.partialChild.collectionID || draft.partialChild.collectionID === nextId);
     // (F-2) At the expected count with no coin paused, Done is the main
-    // button and comes first; adding another is the secondary one.
+    // button and comes first. (TEST 2 F-8) "Add another coin" is then
+    // hidden; raising the Expected count (Update) brings it back.
     const total = setExpectedTotal(draft);
     const atCount = !paused && total > 0 && children.length >= total;
     const doneBtn = document.getElementById("addSetChildDoneBtn");
-    if (addBtn) addBtn.textContent = paused ? "Continue coin " + nextId + " (paused)" : (atCount ? "Add another coin " : "Add coin ") + nextId;
+    if (addBtn) addBtn.textContent = paused ? "Continue coin " + nextId + " (paused)" : "Add coin " + nextId;
+    if (addBtn) addBtn.style.display = atCount ? "none" : "";
     if (addBtn && doneBtn && addBtn.parentNode === doneBtn.parentNode) {
       addBtn.classList.toggle("set-step-secondary", atCount);
       doneBtn.classList.toggle("set-step-secondary", !atCount);
@@ -42876,7 +43029,7 @@
       const lines = [(ctx.editIndex != null ? "Editing " : "Coin " + (ctx.coinIndex + 1) + " · ") + ctx.childId + " in " + (ctx.setName || ctx.parentId) +
         (ctx.subGroup ? " (" + ctx.subGroup + ")" : "") + "."];
       if (ctx.slot) lines.push("From the catalog: " + setCompositionCoinText(ctx.slot, ctx.coinIndex) + ".");
-      lines.push("Save coin keeps it in the Set's draft in Staging; nothing goes to the All sheet until the Set is finished.");
+      lines.push("Save coin keeps it in the Set's draft in Staging; nothing goes to the All sheet until the Set is added to your collection.");
       document.getElementById("setChildMsg").textContent = lines.join(" ");
       const pause = document.getElementById("setChildPauseBtn");
       if (pause) pause.style.display = ctx.editIndex != null ? "none" : "";
@@ -42896,12 +43049,12 @@
     const state = currentAddCoinMatchState();
     let msg;
     if (addCoinMatchResolved()) {
-      msg = "The catalog resolved; Finish and Category are still needed before the Set can be finished (you can save the coin now).";
+      msg = "The catalog resolved; Finish and Category are still needed before the Set can be added to your collection (you can save the coin now).";
     } else if (state.candidates.length > 1 && !state.resolvedPick) {
       msg = state.candidates.length + " catalog entries match this coin — you'll be asked to pick one when you save (or save it without a CoinID).";
     } else {
       msg = "No single DB_Coins entry resolved for this coin. Save coin keeps it in the Set without a CoinID; " +
-        "Finish set writes it with a blank CoinID and flags it for Re-check.";
+        "Add set to collection writes it with a blank CoinID and flags it for Re-check.";
     }
     document.getElementById("saveNotConfidentMsg").textContent = msg;
   }
@@ -43023,7 +43176,7 @@
       const draft = await readSetDraft(ctx.parentId);
       if (!draft) throw new Error("Set draft not found: " + ctx.parentId);
       if (setFinishRowWritten(draft, ctx.childId)) {
-        throw new Error(ctx.childId + " is already on the All sheet (Finish set wrote it): nothing was written. Change it in Edit Coin after Finish.");
+        throw new Error(ctx.childId + " is already on the All sheet (Add set to collection wrote it): nothing was written. Change it in Edit Coin now.");
       }
       const record = buildSetChildRecord(ctx.childId, readAddCoinFormForDraft(), match, up.photos, ctx);
       const at = draft.children.findIndex(c => c.collectionID === ctx.childId);
@@ -43180,7 +43333,7 @@
         if (earlierLanded) last = shownLast;
         else {
           if (!last || last.collectionID !== childId) throw new Error(childId + " is no longer the last coin of " + parentId + "; nothing was removed.");
-          if (setFinishRowWritten(draft, childId)) throw new Error(childId + " is already on the All sheet (Finish set wrote it); nothing was removed.");
+          if (setFinishRowWritten(draft, childId)) throw new Error(childId + " is already on the All sheet (Add set to collection wrote it); nothing was removed.");
           draft.children.pop();
           if (draft.status === SET_STATUS.COMPLETE) draft.status = SET_STATUS.DRAFT; // Done marks it ready again
           await writeSetDraft(draft);
@@ -43275,7 +43428,7 @@
         currentSetDraft = fresh;
         updateInProgressSetsBadge();
         noteSaveOutcome("ready to finish with " + fresh.children.length + " coin" + (fresh.children.length === 1 ? "" : "s"));
-        showToast(fresh.collectionID + " is ready to finish, with " + fresh.children.length + " coin" + (fresh.children.length === 1 ? "" : "s") + ". Finish set writes it to the All sheet; it also waits on the Docket.");
+        showToast(fresh.collectionID + " is ready to add to your collection, with " + fresh.children.length + " coin" + (fresh.children.length === 1 ? "" : "s") + ". Add set to collection writes it to the All sheet; it also waits on the Docket.");
         await openSetFinishScreen(fresh.collectionID);
       } catch (e) {
         noteSaveOutcome("failed (" + saveFailureReason(e) + ")");

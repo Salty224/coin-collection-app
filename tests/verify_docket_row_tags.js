@@ -102,8 +102,8 @@ module.exports = defineSuite("docket-row-tags", async ({ ok, openApp, PHONE }) =
     return res;
   });
   ok(D.found, "D0 sanity: the ready Set draft renders in Staging", D);
-  ok(!D.inResearch && !D.tag && D.buttons.join("|") === "Finish set|Edit|Reject",
-    "D1 a ready Set is listed once, in Staging, untagged, with Finish set, Edit and Reject", D);
+  ok(!D.inResearch && !D.tag && D.buttons.join("|") === "Add set to collection|Edit|Reject",
+    "D1 a ready Set is listed once, in Staging, untagged, with Add set to collection (TEST 2 F-18), Edit and Reject", D);
 
   // ---------- E. Staging/Other rows never carry a Research-section tag ----------
   const E = await page.evaluate(async () => {

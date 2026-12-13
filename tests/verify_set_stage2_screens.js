@@ -47,6 +47,10 @@ module.exports = defineSuite("set-stage2-screens", async ({ check, selfCheck, op
     T.toasts = [];
     const orig = window.showToast;
     window.showToast = function (m, ...rest) { T.toasts.push(String(m)); return orig.call(this, m, ...rest); };
+    // (TEST 2 F-15) A not-tracked Reserve says "Reserved …" in its offer
+    // dialog (Add set to collection now / Later), not in a toast.
+    const origWG = window.showWriteGuard;
+    window.showWriteGuard = function (o, ...rest) { if (o && /^Saved AY-/.test(o.title || "")) T.toasts.push(String(o.bodyHtml || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()); return origWG.call(this, o, ...rest); };
     T.setup = () => {
       const mock = createMockGraphClient({ workbookColumns: { "All::CollectionID": ["AY-00500"] },
         sheets: { All: [["CollectionID", "Description"], ["AY-00500", "A coin"]] } });
@@ -285,7 +289,8 @@ module.exports = defineSuite("set-stage2-screens", async ({ check, selfCheck, op
     const look = () => {
       const add = document.getElementById("addSetChildSaveBtn"), done = document.getElementById("addSetChildDoneBtn");
       return { doneFirst: !!(add.compareDocumentPosition(done) & Node.DOCUMENT_POSITION_PRECEDING), doneMain: !done.classList.contains("set-step-secondary"),
-        addMain: !add.classList.contains("set-step-secondary"), addText: add.textContent };
+        addMain: !add.classList.contains("set-step-secondary"), addText: add.textContent,
+        addShown: add.style.display !== "none" && !!add.offsetParent, progress: document.getElementById("addSetChildProgress").textContent };
     };
     currentSetDraft = { collectionID: id, setName: "S", trackIndividually: true, expectedChildCount: 2, subGroups: [], children: kids(1), status: SET_STATUS.DRAFT };
     renderChildStep();
@@ -293,13 +298,118 @@ module.exports = defineSuite("set-stage2-screens", async ({ check, selfCheck, op
     currentSetDraft = Object.assign({}, currentSetDraft, { children: kids(2) });
     renderChildStep();
     const at = look();
+    // (TEST 2 F-8) Update raising the expected count ends in renderChildStep
+    // with the higher count: "Add coin" is back.
+    currentSetDraft = Object.assign({}, currentSetDraft, { expectedChildCount: 3 });
+    renderChildStep();
+    const raised = look();
     navigateNow("dashboard");
-    return { below, at };
+    return { below, at, raised };
   });
   ok("F2a below the count the add button is the main one and comes first: " + J(F2.below),
     !F2.below.doneFirst && !F2.below.doneMain && F2.below.addMain && /^Add coin AY-00850-B$/.test(F2.below.addText));
-  ok("F2b at the count Done is the main button and comes first; the add button reads \"Add another coin\": " + J(F2.at),
-    F2.at.doneFirst && F2.at.doneMain && !F2.at.addMain && /^Add another coin AY-00850-C$/.test(F2.at.addText));
+  ok("F2b at the count Done is the main button and comes first, and \"Add coin\" is hidden (TEST 2 F-8); the line says to raise the count: " + J(F2.at),
+    F2.at.doneFirst && F2.at.doneMain && !F2.at.addShown && /All 2 coins are saved — tap Done\. To add another, raise the expected count and tap Update\./.test(F2.at.progress));
+  ok("F2c a raised expected count brings \"Add coin\" back as the main button (TEST 2 F-8): " + J(F2.raised),
+    F2.raised.addShown && F2.raised.addMain && !F2.raised.doneFirst && /^Add coin AY-00850-C$/.test(F2.raised.addText));
+
+  // ---------- T2: TEST 2 round 1 fixes (F-7, F-14, F-15, F-16, F-17) ----------
+  const T2 = await page.evaluate(async () => {
+    const T = window.__s2; T.setup();
+    const out = {};
+    // F-7: "Subset" on screen everywhere; no "Sub-group" left in any text the page holds.
+    const lbl = document.querySelector('label[for="addSetChildSubGroup"]');
+    out.label = lbl ? lbl.textContent : "";
+    out.sgTitle = document.getElementById("subGroupPhotoTitle").textContent;
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, { acceptNode: (n) => n.parentElement && /^(SCRIPT|STYLE)$/.test(n.parentElement.tagName) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+    const left = []; let n; while ((n = walker.nextNode())) if (/sub-?group/i.test(n.nodeValue)) left.push(n.nodeValue.trim().slice(0, 60));
+    out.leftovers = left;
+    // F-14: a coin of the Set shows its own Obverse (its Photos row), a coin without one the icon.
+    const blob = T.tagged("obvA", 300);
+    coinPhotoCache["AY-00870-A_obverse_cropped.jpg"] = URL.createObjectURL(blob);
+    __setStoredPhotosForTest({ "AY-00870-A": [{ photoId: "PH-1", photoType: "Obverse", galleryType: "obverse", subGroupId: "", filename: "AY-00870-A_obverse_cropped.jpg", label: "" }] });
+    const rowA = buildSetChildRow({ id: "AY-00870-A", denom: "1C", year: "2020" }, { id: "AY-00870" });
+    const rowB = buildSetChildRow({ id: "AY-00870-B", denom: "5C", year: "2020" }, { id: "AY-00870" });
+    const ic = (r) => r.querySelector(".album-card-icon");
+    out.coinPhoto = { a: ic(rowA).classList.contains("has-cover"), aBg: /^url\("blob:/.test(ic(rowA).style.backgroundImage), aLabel: ic(rowA).getAttribute("aria-label"),
+      b: ic(rowB).classList.contains("has-cover"), bText: ic(rowB).textContent.trim() };
+    __setStoredPhotosForTest(null);
+    // F-15: a not-tracked Reserve offers "Add set to collection now" / "Later"; now opens that screen.
+    navigateNow("addset");
+    document.getElementById("addSetName").value = "Silver Proof Set";
+    document.getElementById("addSetYear").value = "2024";
+    document.getElementById("addSetTrackIndividually").checked = false;
+    updateAddSetTrackIndividuallyVisibility();
+    await startSetCapture();
+    out.offer = { open: T.guardOpen(), title: T.guardTitle(), btns: [...document.querySelectorAll("#writeGuardBtns button")].map(b => b.textContent),
+      body: document.getElementById("writeGuardBody").textContent, view: T.view() };
+    const reservedId = (out.offer.title.match(/AY-\d+/) || [])[0];
+    T.btn("Add set to collection now").click();
+    out.offer.opened = await T.wait(() => T.view() === "view-setfinish" && setFinishCtx && setFinishCtx.id === reservedId);
+    out.offer.guardClosed = !T.guardOpen();
+    navigateNow("dashboard");
+    // F-17: the draft takes its GSID from the DB_Sets match; "GSID pending" only without one.
+    const withG = buildSetDraft("AY-00871", { setName: "S", trackIndividually: false, dbSetsMatch: { setId: "S-2024-SD-01", gsid: "376918" }, subGroups: [] });
+    const noG = buildSetDraft("AY-00872", { setName: "S", trackIndividually: false, dbSetsMatch: { setId: "S-2024-SD-02", gsid: "" }, subGroups: [] });
+    const old = { gsid: "", researchNote: SET_GSID_PENDING_LINE + "\nother line", dbSetsMatch: { gsid: "376918" } };
+    const changed = refreshSetDraftGsid(old, null);
+    const keep = { gsid: "111", researchNote: "", dbSetsMatch: { gsid: "" } };
+    refreshSetDraftGsid(keep, { gsid: "" });
+    out.gsid = { withG: [withG.gsid, withG.researchNote.indexOf(SET_GSID_PENDING_LINE)], noG: [noG.gsid, noG.researchNote.indexOf(SET_GSID_PENDING_LINE)],
+      old: [old.gsid, old.researchNote, changed], keep: keep.gsid };
+    return out;
+  });
+  ok("T2-F7 \"Subset for this coin\" and \"Subset photos\"; no \"Sub-group\" left in the page's text: " + J({ l: T2.label, t: T2.sgTitle, left: T2.leftovers }),
+    T2.label === "Subset for this coin" && T2.sgTitle === "Subset photos" && T2.leftovers.length === 0);
+  ok("T2-F14 Coins in this Set shows a coin's own Obverse (its Photos row); a coin with none keeps the icon: " + J(T2.coinPhoto),
+    T2.coinPhoto.a && T2.coinPhoto.aBg && T2.coinPhoto.aLabel === "Obverse of AY-00870-A" && !T2.coinPhoto.b && T2.coinPhoto.bText === "🪙");
+  ok("T2-F15 a not-tracked Reserve offers \"Add set to collection now\" / \"Later\" (not the home screen); now opens that screen for the reserved id: " + J(T2.offer),
+    T2.offer.open && /^Saved AY-\d+$/.test(T2.offer.title) && J(T2.offer.btns) === J(["Add set to collection now", "Later"]) &&
+    /Reserved AY-\d+ — set saved \(not tracked coin-by-coin\)/.test(T2.offer.body) && T2.offer.view === "view-addset" && T2.offer.opened && T2.offer.guardClosed);
+  ok("T2-F17 a draft takes its GSID from the DB_Sets match (no pending line); none: pending; an old draft is filled and its pending line dropped; a GSID is never blanked: " + J(T2.gsid),
+    J(T2.gsid.withG) === J(["376918", -1]) && T2.gsid.noG[0] === "" && T2.gsid.noG[1] !== -1 &&
+    J(T2.gsid.old) === J(["376918", "other line", true]) && T2.gsid.keep === "111");
+
+  // ---------- T2-F16: Edit on a not-tracked Set draft shows its photos ----------
+  const R16 = await page.evaluate(async () => {
+    const T = window.__s2; T.setup();
+    const id = "AY-00875";
+    T.putFile(id, id + "_ogp_front.jpg", "of"); T.putFile(id, id + "_ogp_back.jpg", "ob");
+    T.putDraft(id, { type: "set", version: 1, collectionID: id, setName: "2024 Silver Proof Set", year: "2024", status: SET_STATUS.COMPLETE, trackIndividually: false,
+      expectedChildCount: 0, subGroups: [], children: [], dismissedGaps: [], wholeSetPhoto: "", receiptPhoto: "",
+      photos: [{ type: "ogp_obverse", subGroupId: "", filename: id + "_ogp_front.jpg", caption: "" }, { type: "ogp_reverse", subGroupId: "", filename: id + "_ogp_back.jpg", caption: "" }] });
+    const out = {};
+    const open = async () => {
+      resumeSetDraftAtStep1(T.draft(id));
+      await T.wait(() => document.querySelectorAll("#addSetDocsSlots .sg-photo-img").length === 2);
+    };
+    await open();
+    out.note = document.getElementById("addSetStep1Note").textContent;
+    out.imgs = document.querySelectorAll("#addSetDocsSlots .sg-photo-img").length;
+    out.unsaved = unsavedEditsForView(); // just opened: nothing unsaved (null)
+    const u0 = out.unsaved; out.unsaved = u0 ? u0.counts : null;
+    // Save changes with nothing changed keeps both photos.
+    await startSetCapture();
+    out.keep = { photos: T.draft(id).photos.map(p => p.filename), files: T.files(id) };
+    // ✕ on the back asks; Save changes takes it off set.json and Staging.
+    await open();
+    const back = galleryFor(id).find(e => e.type === "ogp_reverse" && e.setDraftStored);
+    confirmRemoveGalleryPhoto(id, back, () => renderAddSetDocs(), () => renderAddSetDocs());
+    out.rmTitle = T.guardTitle();
+    T.btn("Remove").click();
+    out.before = T.files(id);
+    await startSetCapture();
+    out.removed = { photos: T.draft(id).photos.map(p => p.filename), files: T.files(id) };
+    navigateNow("dashboard");
+    return out;
+  });
+  ok("T2-F16a Edit on a not-tracked Set draft shows its stored Package photos in their slots, with the new wording: " + J({ n: R16.note, i: R16.imgs, u: R16.unsaved }),
+    R16.imgs === 2 && R16.unsaved === null && R16.note === "Editing AY-00875 — its photos are below. Change what you need, then tap Save changes." && !/attach the missing/.test(R16.note));
+  ok("T2-F16b Save changes with nothing changed keeps both photos in set.json and Staging: " + J(R16.keep),
+    J(R16.keep.photos) === J(["AY-00875_ogp_front.jpg", "AY-00875_ogp_back.jpg"]) && R16.keep.files.includes("AY-00875_ogp_back.jpg"));
+  ok("T2-F16c ✕ on a stored photo asks and waits for Save changes, which takes it off set.json and deletes it from Staging: " + J({ t: R16.rmTitle, b: R16.before, r: R16.removed }),
+    R16.rmTitle === "Remove photo?" && R16.before.includes("AY-00875_ogp_back.jpg") &&
+    J(R16.removed.photos) === J(["AY-00875_ogp_front.jpg"]) && !R16.removed.files.includes("AY-00875_ogp_back.jpg"));
 
   // ---------- F4: Add Set's leave guard (trusted typing through Playwright) ----------
   const prepAddSet = () => page.evaluate(() => { window.__s2.setup(); navigateNow("acquisitions"); navigate("addset"); });

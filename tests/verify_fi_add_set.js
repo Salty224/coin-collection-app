@@ -29,6 +29,9 @@ const FLOW = () => {
         window.__fiToastHooked = true;
         const orig = window.showToast;
         window.showToast = function (msg, ...rest) { window.__fiToasts = (window.__fiToasts || []).concat([String(msg)]); return orig.call(this, msg, ...rest); };
+        // (TEST 2 F-15) A not-tracked Reserve says "Reserved …" in its offer dialog.
+        const origWG = window.showWriteGuard;
+        window.showWriteGuard = function (o, ...rest) { if (o && /^Saved AY-/.test(o.title || "")) window.__fiToasts = (window.__fiToasts || []).concat([String(o.bodyHtml || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()]); return origWG.call(this, o, ...rest); };
       }
       window.__fiToasts = [];
       navigate("addset");

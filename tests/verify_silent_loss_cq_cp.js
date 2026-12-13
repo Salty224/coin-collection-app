@@ -70,6 +70,10 @@ module.exports = defineSuite("silent-loss-cq-cp", async ({ check, selfCheck, ope
     T.toasts = [];
     const orig = window.showToast;
     window.showToast = function (m, ...rest) { T.toasts.push(String(m)); return orig.call(this, m, ...rest); };
+    // (TEST 2 F-15) A not-tracked Reserve says "Reserved …" in its offer
+    // dialog (Add set to collection now / Later), not in a toast.
+    const origWG = window.showWriteGuard;
+    window.showWriteGuard = function (o, ...rest) { if (o && /^Saved AY-/.test(o.title || "")) T.toasts.push(String(o.bodyHtml || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()); return origWG.call(this, o, ...rest); };
     T.guardOpen = () => !document.getElementById("writeGuardOverlay").classList.contains("hidden");
     T.guard = () => ({ open: T.guardOpen(), title: document.getElementById("writeGuardTitle").textContent,
       body: document.getElementById("writeGuardBody").textContent,
