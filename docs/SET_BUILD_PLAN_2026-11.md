@@ -350,6 +350,92 @@ Stage 2 is built on this branch (write-up: docs/ref/ADD_SET.md "Set build, Stage
 8. "Not showing yet" (KEYS_NOT_VISIBLE_YET) says "Tap Finish set again", not Promote's wording.
 9. Negative control 24 added (the lost-answer Remove).
 
+## Revision 5: TEST 2 round 1 (Ray's findings of 13 Dec 2026 on Build 143 · `2fa3e07`; fixes built on this branch, not merged)
+
+TEST 2 so far (S25, _Testing replaced with a fresh LIVE copy): steps 1, 2, 3 passed (AY-00768 tracked 2-coin S-2023-SD-01, All rows 636-638; AY-00769 not-tracked S-2024-SD-01, All row 639); no data lost. Ray's answers: Q1 (Manage Photos on a draft waits for Save) yes; Q2 (no second full run after the test-only fix) yes.
+
+### 5.1 Built (fix before merge)
+- F-7 "Sub-group for this coin" -> "Subset for this coin"; the subset photo sheet's default title "Subset photos". No other on-screen "Sub-group" text is left: a check walks every text node of the page (T2-F7). The rest are code comments and internal names (`subGroupId`, `subgroup_obverse`).
+- F-8 At the expected count the "Add coin" button is hidden; the progress line says "All N coins are saved — tap Done. To add another, raise the expected count and tap Update." Update with a higher count brings it back (`renderSetChildList`, `setAtCountText`).
+- F-9 While Add set to collection runs: the button reads "Adding…" and is greyed (`#setFinishBtn:disabled`: elevated background, muted text; the gold was the enabled style showing through), a spinning coin beside the step line (`#setFinishDisc`, the splash's `splashSpin`), and "Keep this screen open until it's done." (`#setFinishKeepOpen`). All three go when it ends.
+- F-10 The result is one line, e.g. "AY-00768 is in your collection: 3 rows on All, 16 files moved, 11 photos, 1 receipt." with the full list under "Show details" (`setFinishSummaryText`, `setFinishResultLines`). A stop says "Stopped: …" and "Tap Add set to collection again: it picks up where this stopped and writes nothing twice." The save log keeps the summary plus the full list.
+- F-14 Set Details' "Coins in this Set" shows each coin's own Obverse (its Photos row) in the icon box; a coin with no Photos row keeps the 🪙 (`buildSetChildRow`).
+- F-15 A not-tracked Reserve no longer drops to the home screen: a dialog "Saved AY-…" offers "Add set to collection now" (opens that screen) and "Later" (home screen; the Set waits on the Docket) (`offerAddSetToCollectionNow`).
+- F-16 Edit on a not-tracked Set draft (Step 1's resume) shows the draft's stored photos in their slots (Package, Whole set, subsets, COA / Other), loaded from set.json; the note reads "Editing AY-… — its photos are below. Change what you need, then tap Save changes." A ✕, Replace, add or label change there waits for Save changes, which writes the Step 1 fields, then saves the photo changes into Staging and set.json (`saveSetDraftPhotos`, the same code as Manage Photos on a draft). Nothing changed = the photos stay. Cause of the empty slots: the resume never loaded set.json's `photos` into the screen (the save kept them because it merged, so nothing was lost). New: `addSetResumeId`, `addSetDraftStoredEntries`, `fetchSetDraftStoredUrls` (split out of `loadSetDraftPhotosForManage`), `saveSetDraftPhotos(..., { noNote })`, `uploadSetGalleryPhotos(..., { tempOnly })`.
+- F-17 A new Set draft takes `gsid` from its DB_Sets match (`setDraftGsidOf`); "GSID pending — new release" (`SET_GSID_PENDING_LINE`) goes in the research note only when the match has none. Add set to collection and Save changes on an older draft fill a blank gsid from the live DB_Sets row (else the stored match) and drop the pending line (`refreshSetDraftGsid`; never blanks a GSID). Report: All has NO GSID column (WORKBOOK.md), so nothing was or is written to the parent row's GSID for AY-00768 or AY-00769; GSID lives on DB_Sets. No Docket research entry was expected for either: the entry names a GSID only when the live DB_Sets row lacks one, and S-2024-SD-01 has 376918 (S-2023-SD-01 the same, if its DB_Sets row has a GSID). The draft's researchNote is set.json text only, never filed. Ray can confirm on the Docket's Awaiting Copilot Research list.
+- F-18 The ACTION "Finish set" is now "Add set to collection" everywhere on screen: the screen title and button, the Docket card's button and notes ("Ready to add to the collection · N coins", "Stopped after N of M rows — Add set to collection carries on"), the result ("AY-… is in your collection"), every message ("Tap Add set to collection again"), the coins screen's Done ("Done — add set to collection"), the Reserve toast, Reject's refusal. The Finish FIELD keeps its name ("The Set's Finish"). Internal names stay (`finishSetDraft`, `setFinishInFlight`, `view-setfinish`, `SET_STATUS`); the button texts are constants `SET_FINISH_BUTTON` / `SET_FINISH_BUTTON_RUNNING`.
+
+### 5.2 F-11: where the time goes (investigated; nothing changed)
+Measured by counting the requests one Add set to collection makes against the test mock (the set_finish fixture: parent + 2 coins, 7 files, 5 Photos rows; the relook set to 0): about 117 Graph requests, all one after another:
+- start: 3 (read set.json, the header, write set.json with the Finish);
+- each NEW row: about 15 (find the id, the 1.5 s relook, the lock's column read, the key write, the read-back, a fresh header, the row read, the values write, LastModified, then set.json's progress write): parent 15, each coin 13 + its link 8 (the cell read and write, then set.json again);
+- files: about 4 per file (look at the source, look at the destination, the move, the size check after: A18), 30 for 7 files;
+- Photos / Receipts rows: about 4 per record (one Photos read and one batch per record: parent and each coin), 20 here;
+- the research note: 7 (Docket read and write).
+Scaled to AY-00768 (3 rows, 16 files, 11 Photos rows): about 55 row requests + 4.5 s of relooks, about 66 for files, about 25 for Photos rows, about 160 in all. At the 1-1.5 s a Graph request often takes on mobile data (workbook requests are slower than file requests), that is 3-4 minutes, which matches. AY-00769 (1 row, 3 files, 2 Photos rows): about 50 requests, 1-1.5 minutes. Leaving the app (as on AY-00768) pauses the page on Android, so the switch added its own time; F-9's "Keep this screen open" line is the cheap answer to that.
+What would cut it safely (none built; Ray's call):
+1. Move files 3 at a time instead of one by one (each move has its own names, looks and size check; nothing shared). Biggest win: about 66 serial requests become about 22 rounds; roughly 45-60 s off AY-00768. Small change in `movePromotionFiles`; failure handling stays per file. Also speeds Promote.
+2. One Photos read and one batch for the whole Set instead of one per record (`recordPhotoRowsInto` per record today). About 2/3 of the Photos phase: 10-15 s. Fits Build 8's batching rules (B3 already reads the tab once per Save).
+3. Fold each coin's link write into its row's key write. NOT recommended: SetID / OriginSetID go through separate narrow writers by invariant 2.
+4. Drop the 1.5 s relook for a Set's new rows: 4.5 s for AY-00768; NOT recommended (it guards against a read that lags a write, A4 / (bi)).
+5. Fewer set.json progress writes (one per row and one per link today, about 1 s each): S2Q11 asked for one per row; keeping the link's would save about 2 s per coin. Small; not recommended (it is the resume record).
+Recommendation: 1 and 2 as a small speed build after the merge (or inside Build 8), with a TEST of a 10-coin Set; expected 4 min -> about 2-2.5 min for AY-00768's shape.
+
+### 5.3 F-13 OGP storage: PLAN ONLY (decided by Ray; nothing built)
+The rule: the Set's parent row's StorageLocation / Container = where the packaging is kept. A coin still in the packaging has StorageLocation "OGP" and Container "OGP"; its real place is its parent's (through OriginSetID), shown e.g. "OGP (with set in Safe)". A coin taken out has its own place.
+Every place that reads StorageLocation / Container today (app.html):
+1. `mapWorkbookRowToCoin` (reads both columns into `coin.storageLocation` / `coin.container`).
+2. `resolveStorageLocation` and `storageLocationIsDerived` (the Containers-tab join; every display goes through them). NEW: an "OGP" coin resolves through its parent (`resolveChildParentSet` / OriginSetID), then the parent's own Container join; text "OGP (with set in {place})"; no parent found = "OGP (set not found)".
+3. Browse detail's Storage accordion (`renderDetailAccordions`): Storage Location + Container rows. NEW: the resolved text.
+4. Edit Coin (`showBrowseEditViewInner`, `applyStorageLocationMode`, `readBrowseEditForm`, `browseEditDirtyKeys`, `applySnapshotToEditFormInner`, `applySnapshotToRecord`, the conflict dialog's field map): today a Container found in the Containers tab makes StorageLocation read-only. NEW: Container "OGP" shows "With the set ({place})" read-only too, and a way to take it out (clear OGP, type a place).
+5. Edit Set (`showBrowseEditSetView`, `initBrowseEditSet`; Edit Set's save is backlog (r)): the parent's place; nothing changes in the field, but its Details should say "N coins in the packaging here".
+6. Add Coin and the Staging-draft edit (`buildCoinDraft`, `coinDraftToAllValues`, `applyCoinDraftToForm`): plain coins; nothing changes (a single coin's OGP is backlog, Ray thinking).
+7. Add Set (`buildSetDraft`, `readAddSetPurchaseStorage`, `updateAddSetRowSummaries`, `resumeSetDraftAtStep1`): the parent's place.
+8. The Add set to collection screen (`setChildStorage`, `renderSetFinishScreen`, `finishSetDraftUnlocked`): today each coin starts at the parent's place (Q3 as changed). NEW: each coin starts at OGP / OGP; an "All coins" Location + Container pair fills every coin at once; each coin stays editable.
+9. Set Details' "Coins in this Set" (`buildSetChildRow`): NEW: each coin's place on its row ("In the packaging" or its own place).
+10. The coin child form on a Set draft (Add Coin as a child): no storage fields today; stays so (the coins screen decides at Add set to collection).
+Places that filter, group or search by location: NONE today. `coinMatchesSearchQuery` (Catalog and Ledger search) reads id, name, year, denom, mint, variety, grade, Finish; no Browse filter chip, Ledger grouping, Album or Sets view reads location. So "resolve OGP wherever we filter / group" is a rule for future work (a location filter must call the resolver, never the raw column); it goes in the build's write-up as a standing rule.
+Writes: Add set to collection writes "OGP" into StorageLocation / Container of each coin left at the default (allow-listed columns already; no new writer). Nothing else writes them. A later split / partial sale (backlog (r)) must ask where a coin goes.
+Size: medium; about 1 day with tests (resolver + Details + Edit Coin + the screen + Coins in this Set; 1 new suite, about 30 checks, plus updates to set_finish FS-1 / FS-4 storage checks). Recommend after the merge, as its own small build after the pick lists (R7 / R8 touch the same Storage fields; doing them together avoids touching the fields twice).
+QUESTIONS (recommendation in brackets):
+- OQ1 The marker: StorageLocation "OGP" AND Container "OGP" both, or Container "OGP" alone (StorageLocation blank)? [both, as you wrote: Copilot and a sheet filter see it in either column]
+- OQ2 The Containers tab must never have a row named "OGP" (else the Containers join would win). Should the app refuse to treat "OGP" as a container name, or should you keep the tab clean by rule (a Copilot_Rules line)? [the app checks OGP first, so a tab row can never win; plus a Copilot_Rules line]
+- OQ3 A coin marked OGP whose parent is not on All (sold, Purged, or the link is broken): show "OGP (set not found)" and list it on the Docket? [show it; a Docket row only from the consistency check, on a tap]
+- OQ4 Existing Set coins on LIVE: about how many children already carry the parent's place copied in (Q3 copied it)? Leave them as they are, or offer a one-time "they are in the packaging" change? [leave them; Edit Coin can set OGP one coin at a time; a bulk change is a Copilot job if you want it]
+- OQ5 Taking a coin out (Edit Coin): clearing OGP needs a new place typed at the same time (never blank)? [yes]
+- OQ6 The "All coins" pair on the Add set to collection screen: does it change coins you already edited one by one, or only those still at the default? [only those still at the default; a "Fill every coin" tap overrides all]
+- OQ7 The Set's Details: list "N coins in the packaging, N taken out" under Storage? [yes]
+- OQ8 Copilot / workbook: should Copilot_Rules gain a line saying "OGP" in StorageLocation / Container means "inside its parent Set's packaging"? [yes; your Copilot action]
+
+### 5.4 F-6 photo slots: PLAN ONLY
+What is there: the coin forms (Add Coin, Edit Coin, Manage Photos for a coin) and, since Stage C2 of the image chooser (Oct 2026), Edit Set and Manage Photos for a Set already use the "+" tile / "Replace" button that open the Camera / Library / Files pop-up (`openImageSourceChooser`; `buildPhotoPairSlot({ chooser: true })`, `manageOpenEndedBlock(..., { chooser: true })`). Only Add Set still shows the three buttons: its Package and Whole set pairs (`renderAddSetDocs`), the subset photo sheet (`renderSubGroupPhotoSheet`) and "Certificates & other documents" (`initGalleryCapture`, which has no chooser mode). This is the open backlog item (e) C4 for Add Set.
+The change: pass `chooser: true` in the three `buildPhotoPairSlot` calls (a few lines; the slot already knows the mode); for COA / Other, give `initGalleryCapture` a chooser mode (a "+" tile at the end of the strip, the ✕ unchanged: about 40-60 lines) or render that section with `manageOpenEndedBlock` as Edit Set does (fewer new lines, but it touches the (cq) rules just merged: the list shows only COA / Other, ✕ asks, removes the tapped photo). Tests: image_chooser gains the Add Set slots; silent_loss_cq_cp, fi_add_set, build3_data_safety and set_stage2_screens use the old buttons in places and follow. Size: small to medium, about half a day with tests.
+Recommendation: after the merge, as a small build together with the pick lists (R7 / R8), not in this branch: it changes no write, but it touches the (cq) slots that TEST 2 is not re-testing, and it would add a TEST step to TEST 2.
+QUESTION: FQ1 Add Set's "Certificates & other documents": a chooser mode in its current widget (keeps the (cq) code as it is) rather than switching to Edit Set's block? [yes, the chooser mode in the current widget]
+
+### 5.5 Backlog added (no code): (ct) more prefill on a Set's coins from DB_SetComposition (F-5); (cu) Sets list sorting and search (F-12); (cv) a single coin's OGP (where an empty box is kept; maybe an OGPLocation column; Ray thinking); (cw) the F-13 OGP storage build (5.3); (cx) the F-11 speed build (5.2, items 1 and 2). F-6 is (e) C4 for Add Set (5.4).
+
+### 5.6 TEST 2, the rest (short list; steps 1-3 passed)
+Before: Docket > Check files and rows on _Testing (as in 4.12).
+4. A Set with a coin missing Finish or Category: Add set to collection refuses and names the coin; Edit it, then add.
+5. Airplane mode right after the parent row shows (or within a few seconds of the tap): the result says "Stopped: …" and to tap again. Back online, tap again: no second row anywhere; Show details lists every row.
+6. Double tap Add set to collection: one set of rows.
+7. Reject on a Set not on All: confirm, its Staging folder is gone. Reject on one whose parent is on All: refused, saying why.
+14. Remove the last coin of a draft: the confirm says its photos are deleted; Staging no longer holds that coin's files.
+15. Add Set before Reserve, with a typed name and a picked photo: Back, device Back, Close Drawer, another drawer each ask "Discard unsaved edits?"; Keep editing keeps both; Discard loses them; an empty Add Set leaves at once.
+19. Leftovers: add to the collection or Reject EVERY Set draft still listed on _Testing (TEST 1's, the fix TEST's, the Build 131 re-test's). None may stay ready or half-finished.
+20. Docket > Check files and rows: nothing new compared with "Before".
+Quick checks of the fixes (do them along the way):
+F-7 the coin form on a Set with subsets reads "Subset for this coin".
+F-8 at the expected count "Add coin" is gone and the line says to raise the count; Update with a higher count brings it back.
+F-9 during Add set to collection: the button grey with "Adding…", the spinning coin by the step line, "Keep this screen open until it's done."
+F-10 the result is one line; "Show details" opens the full list; the save log (About, Copy) has the full list.
+F-14 Set Details "Coins in this Set" shows each coin's obverse.
+F-15 a new not-tracked Set: after Reserve the dialog offers "Add set to collection now" (opens the screen) or "Later".
+F-16 Edit on a not-tracked draft shows its Package photos; Save changes with nothing changed keeps them; a ✕ (it asks) then Save changes removes that one photo from Staging.
+F-17 a new Set matched to a DB_Sets row with a GSID: its set.json (OneDrive, Staging/{id}/set.json) has that gsid and no "GSID pending" line; no research entry after Add set to collection.
+F-18 no "Finish set" anywhere on screen (Docket card, screen, result, Done button); "The Set's Finish" field keeps its name.
+
 ## 1. What Add Set's flow becomes, screen by screen
 
 Step 1 (the Set itself), mostly as today:
